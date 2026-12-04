@@ -69,7 +69,7 @@ One canvas only: **16:9** (`2560×1440` delivery by default via `make-video --sc
 ## Recent changes ([v3.9.0](https://github.com/hyt315/notebook-video/releases/tag/v3.9.0))
 
 - **A typography gate that always runs**: new `validate-typography.py` computes font sizes from the render layout and blocks any readable text (captions, chapter badges, main card copy) under 64 design px (12 CSS px on a phone). No dependencies, no OCR, never SKIPPED; wired into `make-video`.
-- **Five skins redrawn**: `archive` becomes a cool backlit archive light table, `flat` moves to sky-blue / cream surfaces with pure-white cards, and the `journal` and `papercut` main backgrounds are redrawn so each skin is recognisable from a single frame; the background library is about 559 KB smaller; `papercut` caption ink deepened to `#6e0c10` (≥7:1).
+- **Five skins redrawn**: `archive` becomes a cool backlit archive light table, `flat` moves to sky-blue / cream surfaces with pure-white cards, and the `journal` and `papercut` main backgrounds are redrawn so each skin is recognisable from a single frame; the background library is about 590 KB smaller; `papercut` caption ink deepened to `#6e0c10` (≥7:1).
 - **Less template feel on the auto route**: a two-column card grid for `list` (`grid`), narrative-aware `whip` / `slide` / `zoom` / `fade` transitions on component skins, rewritten examples, and two new runnable recipes (`archive-first-msg`, `papercut-symmetry`).
 - **Audio and still-segment rules**: true-peak target tightened to `-2.0 dBTP` (mastered at `-2.6`, gate ceiling `-1.8`); `tts.py` normalises narration before mixing; the closing hold now uses the same rule as `freezedetect`, while mid-film stills are still judged at 2.5 s.
 - **Tooling fixes**: relative `--render` paths resolve against the project; an existing project also picks up an example's own treatment; VP8/VP8L WebP sizes in `validate-media`, 1080p bounds in `coords-lint`, and an optional `--audio` duration check in `validate-caption-sync`.
@@ -196,7 +196,7 @@ Details: [references/media.md#commons-media](references/media.md#commons-media).
 | `papercut` | Red window paper-cut: rice paper, red cut-outs with double contours, vermilion borderless subtitles | `--style=papercut` |
 | `archive` | Archive light table: real archival objects on a cool backlit surface, one signal colour, a loupe | `--style=archive` |
 
-All five themes use clean bottom-centred **64 design-px** (`85.3 px` @ 1440p) borderless text with a paper-tinted halo, keeping combined chrome + subtitle occlusion ≤ 5 %; craft skins also fetch Noto Serif SC Bold (~12 MB, sha256-checked) for hand-lettered display text and require a director
+All five themes use clean bottom-centred **70 design-px** (`93.3 px` @ 1440p) borderless text with a paper-tinted halo, keeping combined chrome + subtitle occlusion ≤ 5 %; craft skins also fetch Noto Serif SC Bold (~12 MB, sha256-checked) for hand-lettered display text and require a director
 treatment `manifests/treatment.json` ([references/director.md#director-method](references/director.md#director-method)); components in
 [references/components.md#craft-kit](references/components.md#craft-kit), style recipes in [references/director.md#style-recipes](references/director.md#style-recipes).
 

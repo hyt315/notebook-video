@@ -388,6 +388,127 @@ def check_contract_numeric_consistency() -> list[str]:
     return problems
 
 
+# ---------------------------------------------------------------------------
+# 主题文档数值一致性：文档里写死的字幕字号 / 字幕墨色 / 面板墨色，必须与模板源码一致。
+#
+# 为什么加这一条：此前门禁只核代码与代码之间的数值（canvas.ts subFont vs 各皮肤
+# subtitleSize），不读散文。字幕字号从 64 涨到 70 的那一版，五篇主题文档与 README
+# 全部漏跟、selftest 全绿也没拦住——文档漂移是这类包最常见的静默错误。
+#
+# 真源（全部现解析，不在本脚本里再写一份数值）：
+#   · 字幕字号 = `src/theme/canvas.ts` 的 `subFont`；1440p 换算 = subFont × `scale`。
+#   · 字幕墨色 = 各皮肤 tsx 里 `PaperSubtitle({... ink})`，没写时回退 palette.ink。
+#   · 面板墨色 = 各皮肤 tsx 的第一处 `ink:`（palette.ink，与 validate-backgrounds 的口径相同）。
+# 判据与边界：
+#   · 只核「字幕行」：同一行里出现 字幕 / subtitle / caption 才查这一行的字号与墨色，
+#     避免误伤镂空、章节标等其它元素的设计 px 数字。
+#   · 带比较符的地板说法不查（「要读的字 ≥64 设计 px」是字号门禁地板 READ_MIN，
+#     不是字幕字号）：数字前紧邻 ≥ > ≤ < 或「不足/低于/高于/至少」等词时跳过。
+#   · 报错格式钉死：相对路径:行号 + 文档写的值 + 真源文件 + 应为值，
+#     改错的人看一眼就知道改哪一行、改成什么（负向用例在 selftest.py 的埋雷段）。
+# ---------------------------------------------------------------------------
+_SUB_SIZE_RE = re.compile(r'(\d+)\s*设计\s*(?:px|像素)|(\d+)\s*design-px')
+_SUB_DERIVED_RES = (
+    re.compile(r'=\s*([\d.]+)\s*px\s*@\s*1440'),
+    re.compile(r'`([\d.]+)\s*px`\s*@\s*1440p'),
+    re.compile(r'1440p\s*下\s*([\d.]+)\s*px'),
+)
+_FLOOR_PREFIX_RE = re.compile(r'(?:≥|>|≤|<|不足|低于|高于|至少|不少于|不低于)\s*$')
+_HEX_RE = re.compile(r'#[0-9a-fA-F]{6}\b')
+_PALETTE_INK_RE = re.compile(r"`ink`\s*`?(#[0-9a-fA-F]{6})`?")
+
+
+def _theme_doc_truth() -> tuple[int, float, dict[str, str], dict[str, str]] | None:
+    """解析真源：(subFont, scale, palette_ink{skin}, subtitle_ink{skin})；任一处解析不到返回 None。"""
+    theme_dir = SKILL / 'assets' / 'lecture-template' / 'src' / 'theme'
+    canvas = theme_dir / 'canvas.ts'
+    if not canvas.is_file():
+        return None
+    ct = canvas.read_text(encoding='utf-8', errors='ignore')
+    m_sub = re.search(r'\bsubFont:\s*(\d+)', ct)
+    m_scale = re.search(r'\bscale:\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)', ct)
+    if not m_sub or not m_scale:
+        return None
+    palette_ink: dict[str, str] = {}
+    subtitle_ink: dict[str, str] = {}
+    for skin in THEME_IDS:
+        tsx_path = theme_dir / f'{skin}.tsx'
+        if not tsx_path.is_file():
+            return None
+        tsx = tsx_path.read_text(encoding='utf-8', errors='ignore')
+        mp = re.search(r"\bink:\s*'(#[0-9a-fA-F]{6})'", tsx)
+        if not mp:
+            return None
+        palette_ink[skin] = mp.group(1).lower()
+        ms = re.search(r"PaperSubtitle\(\{[^}]*\bink:\s*'(#[0-9a-fA-F]{6})'", tsx)
+        subtitle_ink[skin] = (ms.group(1) if ms else mp.group(1)).lower()
+    return int(m_sub.group(1)), float(m_scale.group(1)) / float(m_scale.group(2)), palette_ink, subtitle_ink
+
+
+def check_theme_doc_consistency() -> list[str]:
+    truth = _theme_doc_truth()
+    if truth is None:
+        return ['theme doc check parse failed: subFont/scale in assets/lecture-template/src/theme/canvas.ts '
+                'or ink in theme tsx files']
+    sub_font, scale, palette_ink, subtitle_ink = truth
+    derived = sub_font * scale
+    canvas_rel = 'assets/lecture-template/src/theme/canvas.ts'
+    problems: list[str] = []
+
+    docs: list[tuple[Path, str | None]] = []
+    themes_dir = SKILL / 'references' / 'themes'
+    for skin in THEME_IDS:
+        docs.append((themes_dir / f'{skin}.md', skin))
+    docs.append((themes_dir / 'system.md', None))
+    for extra in (SKILL / 'SKILL.md', SKILL / 'README.md', SKILL / 'README.en.md'):
+        docs.append((extra, None))
+    if (SKILL / 'references').is_dir():
+        for p in sorted((SKILL / 'references').rglob('*.md')):
+            if p.parent != themes_dir:
+                docs.append((p, None))
+
+    for doc, skin in docs:
+        if not doc.is_file():
+            continue
+        rel = doc.relative_to(SKILL)
+        for lineno, line in enumerate(doc.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
+            low = line.lower()
+            is_subtitle_line = ('字幕' in line) or ('subtitle' in low) or ('caption' in low)
+            if is_subtitle_line:
+                for m in _SUB_SIZE_RE.finditer(line):
+                    raw = m.group(1) or m.group(2)
+                    if _FLOOR_PREFIX_RE.search(line[:m.start()]):
+                        continue          # 地板口径（READ_MIN），不是字幕字号
+                    if int(raw) != sub_font:
+                        problems.append(
+                            f"doc subtitle size drift: {rel}:{lineno}: 文档写字幕 {raw} 设计 px，"
+                            f"应为 {sub_font}（真源 {canvas_rel} 的 subFont）")
+                    for d_re in _SUB_DERIVED_RES:
+                        for dm in d_re.finditer(line):
+                            if abs(float(dm.group(1)) - derived) > 0.05:
+                                problems.append(
+                                    f"doc subtitle size drift: {rel}:{lineno}: 文档写 1440p 下 {dm.group(1)} px，"
+                                    f"应为 {derived:.1f}（{canvas_rel} 的 subFont {sub_font} × scale）")
+                ink_truth = subtitle_ink.get(skin) if skin else None
+                if skin is None and 'papercut' in low:
+                    ink_truth = subtitle_ink['papercut']
+                if ink_truth:
+                    for hm in _HEX_RE.finditer(line):
+                        if hm.group(0).lower() != ink_truth:
+                            src = (f"assets/lecture-template/src/theme/{skin}.tsx 的 PaperSubtitle ink"
+                                   if skin else "assets/lecture-template/src/theme/papercut.tsx 的 PaperSubtitle ink")
+                            problems.append(
+                                f"doc subtitle ink drift: {rel}:{lineno}: 文档写字幕墨色 {hm.group(0)}，"
+                                f"应为 {ink_truth}（真源 {src}）")
+            if skin:
+                for pm in _PALETTE_INK_RE.finditer(line):
+                    if pm.group(1).lower() != palette_ink[skin]:
+                        problems.append(
+                            f"doc palette ink drift: {rel}:{lineno}: 文档写 `ink` {pm.group(1)}，"
+                            f"应为 {palette_ink[skin]}（真源 assets/lecture-template/src/theme/{skin}.tsx 的 palette.ink）")
+    return problems
+
+
 def check_linework_geometry() -> list[str]:
     """线稿取景框必须盖得住图形，生成的缺省框必须与 library.ts 同步。
 
@@ -596,6 +717,7 @@ def main() -> None:
     problems.extend(check_canvas_mode_dual_source())
     problems.extend(check_linework_geometry())
     problems.extend(check_contract_numeric_consistency())
+    problems.extend(check_theme_doc_consistency())
 
     if problems:
         for problem in problems:

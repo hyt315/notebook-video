@@ -8,7 +8,10 @@
   1. validate-semantic-breaks：受保护短语被 cue 边界切开；
   2. validate-caption-sync：cue 文本与其词级时间戳对不上；
   3. validate-video：非媒体输入；
-  4. 非法 --style、音效文件 sha256 被改。
+  4. 非法 --style、音效文件 sha256 被改；
+  5. tts 旁白归一化：过响素材归一化后响度 / 真峰值必须达标；
+  6. validate-caption-sync --audio：音频时长与词流末端对不上必须被拦；
+  7. 一致性门禁埋雷：文档字号 / 文档墨色 / 代码数值三类漂移必须被拦且报错带行号。
 其余门禁的负向用例在 scripts/negative-gate-check.py 与 tests/，仓库卫生（语法、密钥）在 tests/test_repo_hygiene.py。
 全部通过退出 0，任一项失败退出 1。
 """
@@ -249,6 +252,104 @@ def main() -> int:
     vb = ROOT / "scripts" / "validate-backgrounds.py"
     good = run(sys.executable, str(vb), str(tpl), "--min-per-skin", "journal=8,papercut=8,archive=8,flat=4,cel=4")
     check("背景库：模板通过 validate-backgrounds", good.returncode == 0, f"rc={good.returncode}")
+    # ---- 声称对齐 1：tts 旁白归一化（文档声称已久，必须真有检查）----
+    # 造一段 0 dBFS 正弦波（响度约 -3 LUFS，远高于 -16 目标），跑 tts.py 的归一化，
+    # 再量产出：综合响度须落在 -16 LUFS ±1.5、真峰值须 ≤ -2.0 dBTP（目标 -2.6 留余量）。
+    if shutil.which("ffmpeg"):
+        import importlib.util
+        import re as _re
+        spec = importlib.util.spec_from_file_location("nbv_tts", ROOT / "scripts" / "tts.py")
+        tts_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tts_mod)
+        with tempfile.TemporaryDirectory() as td3:
+            loud = Path(td3) / "loud.mp3"
+            run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+                "-c:a", "libmp3lame", "-q:a", "2", str(loud))
+            ok_norm = tts_mod.normalize_narration_loudness(loud)
+            meas = run("ffmpeg", "-hide_banner", "-i", str(loud),
+                       "-af", "loudnorm=I=-16:TP=-2.6:LRA=11:print_format=json", "-f", "null", "-")
+            mm = _re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', meas.stderr)
+            mt = _re.search(r'"input_tp"\s*:\s*"(-?[\d.]+)"', meas.stderr)
+            got_i = float(mm.group(1)) if mm else None
+            got_tp = float(mt.group(1)) if mt else None
+            ok = bool(ok_norm and got_i is not None and abs(got_i + 16.0) <= 1.5
+                      and got_tp is not None and got_tp <= -2.0)
+            check("tts 旁白归一化达标（-16 LUFS / -2.6 dBTP）", ok,
+                  f"I={got_i} TP={got_tp}" if ok else f"normalize={ok_norm} I={got_i} TP={got_tp}")
+    else:
+        check("tts 旁白归一化达标（-16 LUFS / -2.6 dBTP）", False, "ffmpeg 不在 PATH")
+
+    # ---- 声称对齐 2：validate-caption-sync --audio 时长核对 ----
+    # 词流末端 2000ms：音频只有 1s 必须被拦（overrun > 500ms），2s 恰好吻合必须放行。
+    with tempfile.TemporaryDirectory() as td4:
+        td4 = Path(td4)
+        words = [{"part": "你", "start": 0, "end": 1000},
+                 {"part": "好", "start": 1000, "end": 2000}]
+        wj = td4 / "words.json"
+        wj.write_text(json.dumps(words), encoding="utf-8")
+        cj = td4 / "cues.json"
+        cj.write_text(json.dumps({"segmentation": "semantic", "cues": [
+            {"index": 1, "start_ms": 0, "speech_end_ms": 2000, "text": "你好", "words": words},
+        ]}, ensure_ascii=False), encoding="utf-8")
+        short = td4 / "short.wav"
+        exact = td4 / "exact.wav"
+        run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+            "-i", "sine=frequency=440:duration=1", str(short))
+        run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+            "-i", "sine=frequency=440:duration=2", str(exact))
+        vcs = str(ROOT / "scripts" / "validate-caption-sync.py")
+        r_bad = run(sys.executable, vcs, str(wj), str(cj), "--audio", str(short))
+        r_ok = run(sys.executable, vcs, str(wj), str(cj), "--audio", str(exact))
+        ok = (r_bad.returncode != 0 and "audio duration is only" in (r_bad.stdout + r_bad.stderr)
+              and r_ok.returncode == 0)
+        check("caption-sync --audio 时长核对（过短被拦/吻合放行）", ok,
+              f"short rc={r_bad.returncode} exact rc={r_ok.returncode}")
+
+    # ---- 负向埋雷：一致性门禁必须拦住三类数值漂移，报错带 文件:行号 与应为值 ----
+    gate = ROOT / "scripts" / "validate-skill-consistency.py"
+    with tempfile.TemporaryDirectory() as td5:
+        fixture = Path(td5) / "skill"
+        shutil.copytree(ROOT, fixture, ignore=shutil.ignore_patterns(
+            "node_modules", "__pycache__", "renders", ".git", ".remotion", ".cache", ".tools"))
+
+        def run_gate() -> subprocess.CompletedProcess:
+            return run(sys.executable, str(gate), "--root", str(fixture))
+
+        def mutate(rel: str, old: str, new: str) -> str:
+            p = fixture / rel
+            original = p.read_text(encoding="utf-8")
+            assert old in original, f"埋雷锚点缺失：{rel} 里没有 {old!r}"
+            p.write_text(original.replace(old, new, 1), encoding="utf-8")
+            return original
+
+        def restore(rel: str, original: str) -> None:
+            (fixture / rel).write_text(original, encoding="utf-8")
+
+        mine_results = []
+        # 埋雷 1：文档字号写错（journal 主题文档字幕 70 → 64）
+        orig = mutate("references/themes/journal.md", "70 设计 px", "64 设计 px")
+        r = run_gate()
+        mine_results.append(("文档字号", r.returncode != 0
+                             and "references/themes/journal.md:16" in r.stderr
+                             and "应为 70" in r.stderr))
+        restore("references/themes/journal.md", orig)
+        # 埋雷 2：文档墨色写错（papercut 主题文档字幕墨色 #6e0c10 → #123456）
+        orig = mutate("references/themes/papercut.md", "#6e0c10", "#123456")
+        r = run_gate()
+        mine_results.append(("文档墨色", r.returncode != 0
+                             and "references/themes/papercut.md:15" in r.stderr
+                             and "应为 #6e0c10" in r.stderr))
+        restore("references/themes/papercut.md", orig)
+        # 埋雷 3：代码数值改错（canvas.ts subFont 70 → 72，文档与各皮肤仍是 70）
+        orig = mutate("assets/lecture-template/src/theme/canvas.ts", "subFont: 70", "subFont: 72")
+        r = run_gate()
+        mine_results.append(("代码数值", r.returncode != 0 and "subFont" in r.stderr))
+        restore("assets/lecture-template/src/theme/canvas.ts", orig)
+        mine_ok = all(ok for _, ok in mine_results)
+        check("负向：一致性门禁埋雷三类（文档字号/文档墨色/代码数值）", mine_ok,
+              "3/3 被拦" if mine_ok else "未拦住：" + "、".join(n for n, ok in mine_results if not ok))
+
     # ---- 线稿几何：模板必须通过（改坏 fit 的负向用例在 tests/test_linework_crops.py）----
     good = run(sys.executable, str(ROOT / "scripts/linework_index.py"), "--geometry")
     check("线稿几何：模板通过", good.returncode == 0, f"rc={good.returncode}")

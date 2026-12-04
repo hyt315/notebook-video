@@ -19,7 +19,7 @@
 <a id="handwritten-scenes"></a>
 ## 3. 手写场景路线（逃生舱）
 
-逐镜手调版面时编辑 `manifests/shots.json` 与 `src/scenes.tsx`：
+逐镜手调版面时编辑 `manifests/shots.json` 与 `src/scenes.tsx`。先看模板示例片的导演层怎么填：[模板示例片：导演层怎么填](../examples/handmade-golden.md)（`examples/handmade-golden.md`），它逐项拆了模板自带示例片的 `treatment.json`、`shots.json` 与 `scenes.tsx`。
 
 - **帧参数铁律**：仅 `fxkit` 与 `toolkit`（`Callout`/`Checklist`）传 `frame={f}`，其余传 `f={f}`（[components.md](components.md)）；严禁用 `useRawCurrentFrame()` 或隐身占位，非活跃镜头须卸载。
 - **安全色、下标与命名**：文字仅用 `C.ink`/`C.muted`/`C.*Ink`（对比度 ≥ 4.5:1）；`SHOTS.Sx.beats[i]` 不得越界；定制件照 `src/custom/RequestLane.tsx` 写并在 `src/custom/index.ts` 的 `CUSTOM` 注册；每个镜号须对应明确场景函数声明（`const S1: React.FC<...>`），否则 P0。

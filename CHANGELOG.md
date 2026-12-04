@@ -6,16 +6,27 @@ Format follows Keep a Changelog: one section per release, one line per change. T
 更早的完整记录（1.0.0 – 3.5.4，中英双写的长条目）已归档到仓库内的 `docs/history/CHANGELOG-legacy.md`（只在仓库里，不进发布包）。
 The full earlier history (1.0.0 – 3.5.4) is archived in the repository at `docs/history/CHANGELOG-legacy.md` (repository only, not shipped).
 
+## [3.9.1] - 2026-12-04
+
+### Fixed
+- 主题文档、README 与 checks 文档的字幕字号订正为 70 设计 px（1440p 下 93.3 px），与 `canvas.ts` 的 `subFont` 一致；`types.ts` 与 `validate-ocr.py` 注释同步订正（OCR 阈值本身未动）。 / Subtitle size in the theme docs, READMEs and checks doc corrected to 70 design px (93.3 px at 1440p), matching `subFont` in `canvas.ts`; the `types.ts` and `validate-ocr.py` comments are synced (the OCR threshold itself is unchanged).
+- 背景库体积数字订正为下降约 590 KB（实测 4,775,412 → 4,185,028 B，统计范围为模板 `public/bg` 全目录）；3.9.0 条目中 tts 旁白归一化真峰值订正为 -2.6 dBTP。 / Background-library shrinkage corrected to about 590 KB (measured 4,775,412 → 4,185,028 B over the template `public/bg` directory); the tts normalisation true peak in the 3.9.0 entry is corrected to -2.6 dBTP.
+
+### Added
+- `validate-skill-consistency` 新增主题文档数值核对：主题文档与 README 里写死的字幕字号、字幕墨色、面板墨色逐行与模板源码比对，报错带文件、行号与应为值。 / `validate-skill-consistency` now verifies subtitle size, subtitle ink and palette ink quoted in theme docs and READMEs against the template source, line by line, with file, line and expected value in every error.
+- `selftest` 补上 tts 旁白归一化与 `validate-caption-sync --audio` 的功能检查，并新增一致性门禁埋雷负向用例（文档字号、文档墨色、代码数值三类漂移）。 / `selftest` gains functional checks for tts narration normalisation and `validate-caption-sync --audio`, plus buried-mine negative cases for the consistency gate (doc font size, doc ink, code constant).
+- CONTRIBUTING 增补发版前清单：版本号单源复核、数值声称逐条回源核对、声称的测试可 grep、量化声称注明统计命令与口径。 / Release checklist added to CONTRIBUTING: single-source version, per-claim numeric tracing, grep-verifiable claimed tests, and stated measurement commands for quantities.
+
 ## [3.9.0] - 2026-11-28
 
 ### Added
 - 新增必跑字号门禁 `scripts/validate-typography.py`：按渲染布局与主题令牌计算字号，要读的字（字幕、章节标、卡片 / 对比栏 / 清单 / 流程主文案）低于 64 设计 px 即 P0；代码行与密集柱标可自动收缩，低于地板记 P1。零依赖，不依赖 OCR，不会 SKIPPED；已接入 `make-video` 构建期门禁。 / Added the always-on `validate-typography.py` gate: computed font sizes, P0 below 64 design px for readable text, no OCR, never skipped; wired into `make-video`.
 - `list` 版式新增两列卡片网格变体 `grid`；组件皮肤按叙事关系调度 `whip` / `slide` / `zoom` / `fade` 转场。 / Two-column `grid` variant for `list`; narrative-aware transitions on component skins.
 - 新增可跑配方 `examples/recipes/archive-first-msg` 与 `papercut-symmetry`（story + treatment）。 / New runnable recipes `archive-first-msg` and `papercut-symmetry`.
-- `tts.py` 混音前把旁白自动归一化到 `-16 LUFS / -1.5 dBTP`（`--no-normalize` 关闭）；`validate-caption-sync.py` 可选 `--audio` 核对音频时长；`selftest` 增加对应检查。 / Pre-mix narration normalisation in `tts.py`; optional `--audio` check in `validate-caption-sync.py`.
+- `tts.py` 混音前把旁白自动归一化到 `-16 LUFS / -2.6 dBTP`（`--no-normalize` 关闭）；`validate-caption-sync.py` 可选 `--audio` 核对音频时长；`selftest` 增加对应检查。 / Pre-mix narration normalisation in `tts.py`; optional `--audio` check in `validate-caption-sync.py`.
 
 ### Changed
-- 五套皮肤视觉重做：`archive` 改为冷白背光档案灯台与纯白纸卡，`flat` 改为淡天空蓝 / 奶油底配纯白卡片，`journal`、`papercut` 主背景重绘；五套皮肤一帧可辨，背景库总体积下降约 559 KB。 / Redrew the five skins so each is recognisable from one frame; background library about 559 KB smaller.
+- 五套皮肤视觉重做：`archive` 改为冷白背光档案灯台与纯白纸卡，`flat` 改为淡天空蓝 / 奶油底配纯白卡片，`journal`、`papercut` 主背景重绘；五套皮肤一帧可辨，背景库总体积下降约 590 KB。 / Redrew the five skins so each is recognisable from one frame; background library about 590 KB smaller.
 - `papercut` 字幕墨色加深至 `#6e0c10`（对比度 ≥ 7:1），字幕字号与墨色改为跨文件单一来源并做一致性校验。 / Deeper `papercut` caption ink; single source of truth for caption size and ink.
 - 母带响度：真峰值目标收紧为 `-2.0 dBTP`（`loudnorm` 打到 `-2.6`、限幅 `-2.0`），`validate-video` 上限由 `-1.5` 收紧为 `-1.8 dBTP`。 / True-peak target tightened to -2.0 dBTP; `validate-video` ceiling now -1.8 dBTP.
 - `validate-motion-gaps.py`：片尾最后 1.5 s 内的末镜自然定格放宽到 3.5 s 并单独标注，与 `ffmpeg freezedetect` 口径一致；片中静止段仍按 2.5 s 判 P0。 / Closing hold rule aligned with `freezedetect`; mid-film stills still 2.5 s.

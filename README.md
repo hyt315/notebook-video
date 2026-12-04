@@ -67,7 +67,7 @@
 ## 近期变化（[v3.9.0](https://github.com/hyt315/notebook-video/releases/tag/v3.9.0)）
 
 - **字号门禁必跑**：新增 `validate-typography.py`，按渲染布局计算字号，要读的字（字幕、章节标、卡片主文案）不足 64 设计 px（手机 12 CSS px）即拦截；零依赖、不靠 OCR、不会 SKIPPED，已接入 `make-video`。
-- **五套皮肤重绘**：`archive` 改为冷白背光档案灯台，`flat` 改为天空蓝 / 奶油底配纯白卡片，`journal`、`papercut` 主背景重绘，五套皮肤一帧可辨，背景库体积下降约 559 KB；`papercut` 字幕墨色加深至 `#6e0c10`（≥7:1）。
+- **五套皮肤重绘**：`archive` 改为冷白背光档案灯台，`flat` 改为天空蓝 / 奶油底配纯白卡片，`journal`、`papercut` 主背景重绘，五套皮肤一帧可辨，背景库体积下降约 590 KB；`papercut` 字幕墨色加深至 `#6e0c10`（≥7:1）。
 - **auto 路线去模板感**：`list` 新增两列卡片网格（`grid`），组件皮肤按叙事关系调度 `whip` / `slide` / `zoom` / `fade` 转场；示例与配方重写，新增 `archive-first-msg`、`papercut-symmetry` 两组可跑配方。
 - **音频与静止段口径**：母带真峰值目标收紧为 `-2.0 dBTP`（混音 `-2.6`、门禁上限 `-1.8`）；`tts.py` 混音前自动归一化旁白；片尾自然定格与 `freezedetect` 统一口径，片中静止仍按 2.5 s 判。
 - **工具链修复**：`--render` 相对路径按工程目录解析；已有工程也会同步示例自带导演层；`validate-media` 支持 VP8/VP8L WebP，`coords-lint` 增加 1080p 越界检查，`validate-caption-sync` 可选 `--audio` 核对时长。
@@ -193,7 +193,7 @@ python scripts/commons-search.py credits ./my-video   # → CREDITS.md
 | `papercut` | 红色窗花剪纸：米色宣纸、红纸剪片、双轮廓、朱红无框纯字字幕 | `--style=papercut` |
 | `archive` | 档案灯台：冷白背光台面上的真实档案物件，一个信号色，放大镜 | `--style=archive` |
 
-五套皮肤的字幕统一为底部居中 **64 设计像素**（1440p 下 85.3 px）无框纯文字配纸色柔光晕，合并左上紧凑章节徽标的常驻屏幕遮挡 ≤ 5%；手作皮肤同时下载 Noto Serif SC Bold（约 12 MB，校验 `sha256`）用于手账大字，并要求写导演层 `manifests/treatment.json`
+五套皮肤的字幕统一为底部居中 **70 设计像素**（1440p 下 93.3 px）无框纯文字配纸色柔光晕，合并左上紧凑章节徽标的常驻屏幕遮挡 ≤ 5%；手作皮肤同时下载 Noto Serif SC Bold（约 12 MB，校验 `sha256`）用于手账大字，并要求写导演层 `manifests/treatment.json`
 （[references/director.md#director-method](references/director.md#director-method)），组件见 [references/components.md#craft-kit](references/components.md#craft-kit)，风格配方见 [references/director.md#style-recipes](references/director.md#style-recipes)。
 
 每套皮肤有 8–11 张亮底背景，按 `bgMode` 轮换：`film` 全片一张 / `chapter` 每章一张（手作皮肤默认）/ `shot` 每镜一张（flat、cel 默认），中央约 70% 是内容安全区。清单与许可见 [references/media.md#background-library](references/media.md#background-library)。文字色有专门的 `*Ink` 安全色，保证对比度。规格：[references/themes/system.md](references/themes/system.md)、[references/themes/flat.md](references/themes/flat.md)、[references/themes/cel.md](references/themes/cel.md)、[references/themes/journal.md](references/themes/journal.md)、[references/themes/papercut.md](references/themes/papercut.md)、[references/themes/archive.md](references/themes/archive.md)。

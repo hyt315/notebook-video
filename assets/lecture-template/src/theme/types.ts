@@ -50,8 +50,8 @@ export interface ThemeAesthetic {
   subtitleLetterSpacing?: number;
   subtitlePadX?: number;
   /**
-   * 新增（可选）：皮肤自己的字幕字号（设计 px）与字族。缺省 = mode.subFont（64）+ 'Kai'。
-   * 手作皮肤用 64（= 交付 2560×1440 上的 85.3 px）+ 'NotoSerifSC'（Noto Serif SC Bold）。
+   * 新增（可选）：皮肤自己的字幕字号（设计 px）与字族。缺省 = mode.subFont（70）+ 'Kai'。
+   * 手作皮肤用 70（= 交付 2560×1440 上的 93.3 px）+ 'NotoSerifSC'（Noto Serif SC Bold）。
    * CaptionFitGate 按这里的真实字号 / 字族量宽度，所以皮肤与门禁永远一致。
    */
   subtitleSize?: number;
