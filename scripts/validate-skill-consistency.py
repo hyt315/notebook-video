@@ -481,13 +481,13 @@ def check_theme_doc_consistency() -> list[str]:
                         continue          # 地板口径（READ_MIN），不是字幕字号
                     if int(raw) != sub_font:
                         problems.append(
-                            f"doc subtitle size drift: {rel}:{lineno}: 文档写字幕 {raw} 设计 px，"
+                            f"doc subtitle size drift: {rel.as_posix()}:{lineno}: 文档写字幕 {raw} 设计 px，"
                             f"应为 {sub_font}（真源 {canvas_rel} 的 subFont）")
                     for d_re in _SUB_DERIVED_RES:
                         for dm in d_re.finditer(line):
                             if abs(float(dm.group(1)) - derived) > 0.05:
                                 problems.append(
-                                    f"doc subtitle size drift: {rel}:{lineno}: 文档写 1440p 下 {dm.group(1)} px，"
+                                    f"doc subtitle size drift: {rel.as_posix()}:{lineno}: 文档写 1440p 下 {dm.group(1)} px，"
                                     f"应为 {derived:.1f}（{canvas_rel} 的 subFont {sub_font} × scale）")
                 ink_truth = subtitle_ink.get(skin) if skin else None
                 if skin is None and 'papercut' in low:
@@ -498,13 +498,13 @@ def check_theme_doc_consistency() -> list[str]:
                             src = (f"assets/lecture-template/src/theme/{skin}.tsx 的 PaperSubtitle ink"
                                    if skin else "assets/lecture-template/src/theme/papercut.tsx 的 PaperSubtitle ink")
                             problems.append(
-                                f"doc subtitle ink drift: {rel}:{lineno}: 文档写字幕墨色 {hm.group(0)}，"
+                                f"doc subtitle ink drift: {rel.as_posix()}:{lineno}: 文档写字幕墨色 {hm.group(0)}，"
                                 f"应为 {ink_truth}（真源 {src}）")
             if skin:
                 for pm in _PALETTE_INK_RE.finditer(line):
                     if pm.group(1).lower() != palette_ink[skin]:
                         problems.append(
-                            f"doc palette ink drift: {rel}:{lineno}: 文档写 `ink` {pm.group(1)}，"
+                            f"doc palette ink drift: {rel.as_posix()}:{lineno}: 文档写 `ink` {pm.group(1)}，"
                             f"应为 {palette_ink[skin]}（真源 assets/lecture-template/src/theme/{skin}.tsx 的 palette.ink）")
     return problems
 
