@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from contract import C  # noqa: E402
 from story_text import MIN_FONT, READ_MIN, SAFE_LH, fit_text, text_w  # noqa: E402
 from story_acts import check_draw, resolve_ink_acts  # noqa: E402
 
@@ -41,8 +42,9 @@ FLOW_BADGE = TYPE["body"]
 UNIT_TOKENS = (
     "%", "‰", "°C", "°", "×", "元", "万元", "亿元", "美元", "公斤", "千克", "克", "吨",
     "米", "公里", "千米", "厘米", "毫米", "秒", "分钟", "小时", "天", "年", "人", "次",
-    "个", "倍", "度", "瓦", "千瓦", "伏", "安", "GB", "MB", "TB", "KB", "ms", "kg", "km",
-    "cm", "mm", "kWh", "W", "V", "A", "Gbps", "Mbps", "万次", "亿次", "万", "亿",
+    "个", "倍", "度", "瓦", "千瓦", "伏", "安", "位", "比特", "GB", "MB", "TB", "KB", "ms", "kg", "km",
+    "cm", "mm", "kWh", "W", "V", "A", "Gbps", "Mbps", "MB/s", "GB/s", "KB/s", "TB/s",
+    "帧/秒", "米/秒", "公里/小时", "km/h", "次/秒", "万次", "亿次", "万", "亿",
 )
 UNIT_OK = set(UNIT_TOKENS)
 
@@ -59,12 +61,16 @@ _QUIET = _Quiet()
 def clean_unit(p: "Problems", sid: str, raw) -> str:
     """把 unit 收敛成一个真正的单位符号。
 
-    规则：只接受 UNIT_TOKENS；带 % / ‰ / ° 的取符号；斜杠或空格分隔的取第一个合法单位；
-    都不行就去掉单位（宁可不写，也不把说明文字拼进读数）。每次降级都报 P1 并给出改法。
+    规则：只接受 UNIT_TOKENS；带 / 的复合单位不在白名单内直接报错；
+    带 % / ‰ / ° 的取符号；空格分隔的取第一个合法单位；都不行就去掉单位并报 P1。
     """
     u = str(raw or "").strip()
     if not u or u in UNIT_OK:
         return u
+    if "/" in u:
+        p.err(f"{sid}: unit={raw!r} 是复合单位且不在白名单内，引擎不会截断（避免速率变成总量）—— "
+              f"请使用标准单位（如 MB/s、GB/s、km/h、帧/秒），或把分母说明写进 title。")
+        return ""
     for token in ("%", "‰", "°C", "°", "×"):
         if token in u:
             p.hint(f"{sid}: unit={raw!r} 不是单位，读数会拼成「85{u}」。已只保留 {token!r}；"
@@ -267,13 +273,12 @@ def lay_bars(p, sid, c, variant):
         data = data[:6]
     els = []
     title = c.get("title", "")
+    th = 0.0
     if title:
         tls, ts, tw, th = fit_text(p, f"{sid}.title", title, TYPE["title"], 1300, 1)
         tx = X + (W - tw) / 2 if variant == "center" else X + 40
         els.append(el("title", "text", tx, Y + 4, tw, th, title, ts, "title", 0))
-    # 柱区上下收一点（整组高 ≈560）：整张图在 1.16 倍下仍放得进安全框，
-    # 关键词 / 招牌镜推近到柱子时不切标题和柱底标签。
-    top, bottom = Y + 92, Y + H - 86
+    title_bot = (Y + 4 + th + 16) if title else (Y + 16)
     n = len(data)
     gap = 60
     bw = min(260, (W - 120 - gap * (n - 1)) / n)
@@ -282,22 +287,30 @@ def lay_bars(p, sid, c, variant):
     vmax = max(float(d["value"]) for d in data) or 1
     unit = clean_unit(p, sid, c.get("unit", ""))
     hl = c.get("highlight")
-    for i, d in enumerate(data):
+    col_w = bw + gap - 10
+    rows = []
+    for d in data:
         v = float(d["value"])
-        bh = max(8, (bottom - top - 60) * v / vmax)
-        bx = x0 + i * (bw + gap)
         lab = str(d["label"])
-        # 柱顶标签必须单行放下（超长文字会压在柱子上），长标签应改写进 title 或旁白。
         if len(lab) > 8:
             p.hint(f"{sid}: 柱标签「{lab}」{len(lab)} 字 > 8 —— 柱顶只放一个短标签，细节写进 title 或台词。")
-        lsz = TYPE["body"]
-        while text_w(lab, lsz) > bw + gap - 10 and lsz > MIN_FONT:
-            lsz -= 2
-        if text_w(lab, lsz) > bw + gap - 10:
-            p.err(f"{sid}: 柱标签「{lab}」太长（{MIN_FONT}px 下宽 {text_w(lab, MIN_FONT):.0f} > {bw + gap - 10:.0f}）—— 缩到 {int((bw + gap - 10) / MIN_FONT)} 个汉字以内")
-        vt = f"{v:g}{unit}"
-        els.append(el(f"bar:{lab}", "bar", bx - gap / 2 + 4, bottom - bh - 56, bw + gap - 8, bh + 56 + 52, lab, lsz, "accent" if lab == hl else "body", c.get("barsAt", 0),
-                      barX=bx, barW=bw, barH=bh, base=bottom, value=v, valueText=vt, idx=i, hot=lab == hl))
+        rows.append((lab, v, f"{v:g}{unit}"))
+    lsz = TYPE["body"]
+    while lsz > MIN_FONT and any(max(text_w(lab, lsz), text_w(vt, lsz)) > col_w for lab, _, vt in rows):
+        lsz -= 2
+    for lab, _, _ in rows:
+        if text_w(lab, lsz) > col_w:
+            p.err(f"{sid}: 柱标签「{lab}」太长（{MIN_FONT}px 下宽 {text_w(lab, MIN_FONT):.0f} > {col_w:.0f}）—— 缩到 {int(col_w / MIN_FONT)} 个汉字以内")
+    foot = round(lsz * 1.35) + 12
+    val_h = round(lsz * 1.35) + 14
+    bottom = Y + H - foot
+    bar_top = title_bot + val_h
+    max_bh = max(48.0, bottom - bar_top)
+    for i, (lab, v, vt) in enumerate(rows):
+        bh = max(8.0, max_bh * v / vmax)
+        bx = x0 + i * (bw + gap)
+        els.append(el(f"bar:{lab}", "bar", bx - gap / 2 + 4, bottom - bh - val_h, bw + gap - 8, bh + val_h + foot, lab, lsz, "accent" if lab == hl else "body", c.get("barsAt", 0),
+                      barX=bx, barW=bw, barH=bh, base=bottom, foot=foot, value=v, valueText=vt, idx=i, hot=lab == hl))
     return els
 
 
@@ -398,12 +411,14 @@ def lay_code(p, sid, c, variant):
         size -= 2
     if longest * size > boxw - 80:
         p.err(f"{sid}: 代码最长一行约 {longest / 0.6:.0f} 个半角宽（中文算 2），{MIN_FONT}px 下放不进 {boxw}px —— 每行请 ≤ {int((boxw - 80) / (MIN_FONT * 0.6))} 个半角宽（折行或删减）")
+    title_px = min(size, int(C["CODE_TITLE_MAX_PX"]))
+    head = max(90, int(22 + title_px * 1.2 + 10))
     lh = 1.55; row = size * lh
-    maxl = int((H - 110) / row)
+    maxl = int((H - head - 20) / row)
     if len(lines) > maxl:
         p.err(f"{sid}: 代码 {len(lines)} 行，屏上最多 {maxl} 行 —— 只保留讲到的那几行（其余用 # ... 代替）")
         lines = lines[:maxl]
-    boxh = 90 + len(lines) * row + 30
+    boxh = head + len(lines) * row + 30
     mirror = bool(note) and variant == "mirror"
     nwid = X + W - (X + 20 + boxw + 40) - 40 if note else 0
     nx = X + 20 if mirror else X + 20 + boxw + 40
@@ -411,7 +426,7 @@ def lay_code(p, sid, c, variant):
     by = Y + max(0, (H - boxh) / 2)
     els = [el("code", "codebox", bx, by, boxw, boxh, c.get("title", ""), size, "body", 0, lang=c.get("lang", ""), lh=lh, nlines=len(lines))]
     for i, l in enumerate(lines):
-        els.append(el(f"L{i + 1}", "codeline", bx + 30, by + 90 + i * row, boxw - 60, row, l, size, "body", 0, n=i + 1))
+        els.append(el(f"L{i + 1}", "codeline", bx + 30, by + head + i * row, boxw - 60, row, l, size, "body", 0, n=i + 1))
     if note:
         nls, ns, nw, nh = fit_text(p, f"{sid}.note", note, TYPE["title"], nwid - 50, 4, lh=1.4)
         els.append(el("note", "note", nx, by + 20, nwid, nh + 50, note, ns, "accent", c.get("noteAt", 1), lines=nls, lh=1.4))
@@ -548,14 +563,29 @@ def lay_list(p, sid, c, variant):
 def lay_quiz(p, sid, c, variant):
     X, Y, W, H = BAND["x"], BAND["y"], BAND["w"], BAND["h"]
     els = []
+    opts = c["options"][:4]
+    n = len(opts)
+    q_top = 12 if n >= 4 else 20
+    q_gap = 28 if n >= 4 else 44
+    pad_v = 24 if n >= 4 else 36
+    gap = 14 if n >= 4 else 22
     qls, qs, qw, qh = fit_text(p, f"{sid}.question", c["question"], TYPE["title"] + 6, 1200, 2, lh=1.3)
-    els.append(el("question", "text", X + 60, Y + 20, qw, qh, c["question"], qs, "title", 0, lines=qls, lh=1.3))
-    y = Y + 20 + qh + 50
-    for i, o in enumerate(c["options"][:4]):
-        ols, os_, ow, oh = fit_text(p, f"{sid}.options[{i}]", o, TYPE["body"], 1000, 1)
-        els.append(el(f"opt{i + 1}", "option", X + 60, y, 1100, oh + 36, o, os_, "body", 0, letter="ABCD"[i], correct=i == int(c.get("answer", 0))))
-        y += oh + 36 + 22
-    els.append(el("timer", "timer", X + 1260, Y + 40, 200, 200, "想一想", TYPE["body"], "accent", 0))
+    els.append(el("question", "text", X + 60, Y + q_top, qw, qh, c["question"], qs, "title", 0, lines=qls, lh=1.3))
+    y = Y + q_top + qh + q_gap
+    avail = (Y + H) - y
+    opt_sz = TYPE["body"]
+    while opt_sz > MIN_FONT:
+        need = n * (opt_sz * 1.25 + pad_v) + max(0, n - 1) * gap
+        fits_w = all(text_w(str(o), opt_sz) <= 1000 for o in opts)
+        if fits_w and need <= avail:
+            break
+        opt_sz -= 2
+    for i, o in enumerate(opts):
+        ols, os_, ow, oh = fit_text(p, f"{sid}.options[{i}]", o, opt_sz, 1000, 1)
+        box_h = min(oh + pad_v, max(44.0, (avail - max(0, n - 1) * gap) / max(1, n)))
+        els.append(el(f"opt{i + 1}", "option", X + 60, y, 1100, box_h, o, os_, "body", 0, letter="ABCD"[i], correct=i == int(c.get("answer", 0))))
+        y += box_h + gap
+    els.append(el("timer", "timer", X + 1260, Y + 40, 200, 200, "想一想", 38, "accent", 0))
     return els
 
 
@@ -681,7 +711,8 @@ def lay_page(p, sid, c, variant):
         return []
 
     # 左侧：手写大字当页标题。手账的标题是写上去的，不是排出来的。
-    big = c.get("big")
+    # 墨图页若只填了 title 没单写 big，用 title 兜底成手写大字（避免左半屏只飘一枚印章）。
+    big = c.get("big") or (c.get("title") if page == "ink" else None)
     big_w = 0.0
     big_h = 0.0
     y = 214

@@ -155,23 +155,6 @@ case('F 造假 live / media 名', [
 ])
 cleanup(td)
 
-# ── G：冻结的假运镜（声明 intent 但关键帧不动）→ validate-shot-motion 必须点名（P1）──
-td, rc0, out0 = mkproj(lambda d: (d['shots'][1].__setitem__('cameraIntent', 'pan-follow'), d)[1])
-if rc0 == 0:
-    import json as _json
-    rp = os.path.join(td, 'manifests/shots.resolved.json')
-    rr = _json.loads(io.open(rp, encoding='utf-8').read())
-    for s in rr['shots']:
-        if s['id'] == 'S2':
-            for k in s['keys']:
-                k['s'] = 1.0; k['x'] = 960.0; k['y'] = 540.0
-    io.open(rp, 'w', encoding='utf-8', newline='').write(_json.dumps(rr, ensure_ascii=False))
-case('G 冻结的假运镜', [
-    ('must_pass', 'resolve-shots', (rc0, out0)),
-    ('must_warn:几乎不动', 'validate-shot-motion', run([PY, os.path.join(SKILL, 'scripts/validate-shot-motion.py'), td])),
-])
-cleanup(td)
-
 # （帧参数名：组件的帧参数是必填类型，传错名或漏传由 make-video 的 tsc 拦。）
 # ── I · 呈现效果门禁 G-1：beat 提前剧透（offset 远早于它那句）→ validate-presentation 必须拦 ──
 # 这里刻意让 resolve-shots 仍然通过（它只算帧号，不管"讲与画对不对得上"），

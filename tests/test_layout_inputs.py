@@ -136,10 +136,8 @@ class ScriptConstantDrift(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             dst = Path(td) / "s"
             shutil.copytree(root, dst, ignore=shutil.ignore_patterns("node_modules", "tests", ".git"))
-            p = dst / "scripts" / "validate-presentation.py"
-            p.write_text(p.read_text(encoding="utf-8").replace("CPS_MAX = 9.0", "CPS_MAX = 11.0"), encoding="utf-8")
-            p = dst / "scripts" / "silent-timing.py"
-            p.write_text(p.read_text(encoding="utf-8").replace("CPS_MAX = 9.0", "CPS_MAX = 11.0"), encoding="utf-8")
+            p = dst / "assets" / "lecture-template" / "src" / "contract.json"
+            p.write_text(p.read_text(encoding="utf-8").replace('"CPS_MAX": 9.0', '"CPS_MAX": 11.0'), encoding="utf-8")
             m = load("vsc_drift", dst / "scripts" / "validate-skill-consistency.py")
             probs = m.check_contract_numeric_consistency()
         self.assertTrue(any("`CPS_MAX`" in x for x in probs), probs)

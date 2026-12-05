@@ -35,6 +35,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from contract import C  # noqa: E402  （跨语言常量：assets/lecture-template/src/contract.json）
 import linework_index  # noqa: E402  （必须在 sys.path 之后导入）
 import narration_contract  # noqa: E402
 from story_camera import (  # noqa: E402  （必须在 sys.path 之后导入）
@@ -84,6 +85,9 @@ COLD_OPEN_SETTLE = 60          # 第一镜首个元素提前落定的帧数：�
 IS_HANDMADE = False            # main() 按 src/theme/active.ts 填
 HANDMADE_SKINS = ("journal", "papercut", "archive")
 END_TAIL_F = 42                # 片尾
+CAP_MAX_TEXT = 10              # 纸上普通关键词/卡片/批注每处字数参考上限
+CAP_MAX_QUOTE = 24             # 纸上引文每处字数参考上限
+CAP_MAX_HAMMER = 16            # 锤子帧（recipe=hammer）每处字数参考上限
 # 字幕行宽 MAX_CHARS / 朗读速度 CPS / 标点停顿 / 术语语法 TERM_RE 的真源在 story_caption.py
 # 不可变的从那儿 import；可变的 CPS / CHAR_MS 一律读 story_caption.xxx，
 # 不要在本地留副本——--cps 只改那边的真源。
@@ -909,7 +913,8 @@ def build(story, comp, p: Problems):
         # 纸上只写关键词——整句交给旁白（设计规范 · 版式第 7 条）。只提示，不改退出码。
         for _e in els:
             _txt = "".join(_e.get("lines") or []) or str(_e.get("text") or "")
-            _cap_max = 24 if _e.get("kind") == "quote" else 10   # 引文 ≤24 字，其余 ≤10 字（别叫 _cap：那是 story_caption 的模块别名）
+            _cap_max = (CAP_MAX_HAMMER if sh.get("recipe") == "hammer"
+                        else CAP_MAX_QUOTE if _e.get("kind") == "quote" else CAP_MAX_TEXT)
             if _e.get("kind") in ("text", "card", "note", "quote") and len(_txt) > _cap_max and not _e.get("reveal"):
                 p.hint(f"{sid}: 纸上「{_txt[:12]}…」有 {len(_txt)} 字——纸上只写关键词和数字（每处 ≤{_cap_max} 字），整句交给旁白")
         sfx = []
@@ -1297,8 +1302,8 @@ def main() -> int:
     ap.add_argument("project")
     ap.add_argument("--report")
     ap.add_argument("--check", action="store_true", help="只检查不写盘")
-    # 读速可配置（加权字/秒，1–9）。也可在 story.json 顶层写 "cps"。缺省 4.5（组件路线的既有速度）。
-    ap.add_argument("--cps", type=float, help="无 TTS 时的字幕读速（字/秒，1–9；缺省 4.5，或 story.json 的 cps）")
+    # 读速可配置（加权字/秒，见 contract.json）。也可在 story.json 顶层写 "cps"。缺省 4.5（组件路线的既有速度）。
+    ap.add_argument("--cps", type=float, help=f"无 TTS 时的字幕读速（字/秒，{C['CPS_MIN']:g}–{C['CPS_MAX']:g}；缺省 {C['READ_CPS']:g}，或 story.json 的 cps）")
     a = ap.parse_args()
     sp = Path(a.story)
     if not sp.is_file():
@@ -1312,8 +1317,8 @@ def main() -> int:
     story["_dir"] = str(sp.parent.resolve())
     cps = a.cps or story.get("cps")
     if cps is not None:
-        if not isinstance(cps, (int, float)) or not 1.0 <= float(cps) <= 9.0:
-            print(f"cps={cps!r} 超出 1–9 字/秒（validate-presentation 的成人读速上限是 9）", file=sys.stderr)
+        if not isinstance(cps, (int, float)) or not C["CPS_MIN"] <= float(cps) <= C["CPS_MAX"]:
+            print(f"cps={cps!r} 超出 {C['CPS_MIN']:g}–{C['CPS_MAX']:g} 字/秒（validate-presentation 的成人读速上限是 {C['CPS_MAX']:g}）", file=sys.stderr)
             return 2
         _cap.set_cps(cps)
     setup_break_rule(Path(a.project))

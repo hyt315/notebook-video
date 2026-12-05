@@ -247,13 +247,6 @@ case('SFX1 分镜 · 非法 sfxDensity → resolve-shots 拦', [
 cleanup(_td)
 
 
-# ── SFX2：缺省不写 sfxDensity 时按 sparse 生成（行为变更）──
-_td, _rc, _out = mkproj()
-case('SFX2 分镜 · 缺省 sfxDensity = sparse（值由 tests/test_sfx_density.py 核对）', [
-    ('must_pass', 'resolve-shots', (_rc, _out))])
-cleanup(_td)
-
-
 # ---- 评审提示（P1）：手作皮肤 review.rounds 为空时 make-video --render 只提示、不拦（--skip-review 关掉提示） ----
 def mk_review_proj(skin, rounds):
     td = tempfile.mkdtemp(prefix='nv-review-')

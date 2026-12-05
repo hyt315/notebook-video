@@ -67,7 +67,7 @@ BEAT_LATE_FRAMES = 8       # G-1③b：允许晚于该句结束的容差（帧�
 BEAT_TIGHT_FRAMES = 4      # G-1③b-P1：距上界只剩这么多帧 = 贴边
 BEAT_CLUSTER_FRAMES = 12   # G-5：聚簇窗口
 BEAT_CLUSTER_MAX = 3       # G-5：窗口内 ≥3 个 beat 才算拥挤
-CPS_MAX = 9.0              # G-2：Netflix 中文成人档
+CPS_MAX = C["CPS_MAX"]   # G-2：Netflix 中文成人档
 FONT_FLOOR = C["MIN_LABEL_FONT"]  # G-3：绝对地板（与 components/data.tsx 同读 contract.json）
 FONT_LABEL_MIN = 16        # G-3：标注档
 CONTRAST_TEXT = 4.5        # WCAG 2.2 SC 1.4.3 正文

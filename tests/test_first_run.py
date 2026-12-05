@@ -57,9 +57,11 @@ class FontDownloadFailureTest(unittest.TestCase):
                 bak = f.with_name(f.name + ".pytest-bak")
                 f.rename(bak)
                 moved.append((f, bak))
-            env = os.environ.copy()
-            env["NOTEBOOK_VIDEO_FONT_BASE_URL"] = "http://127.0.0.1:9/nope"   # 一定连不上
-            rc, out = node("fonts", env=env)
+            with tempfile.TemporaryDirectory(prefix="nv-font-cache-") as empty_cache:
+                env = os.environ.copy()
+                env["NOTEBOOK_VIDEO_FONT_BASE_URL"] = "http://127.0.0.1:9/nope"   # 一定连不上
+                env["NOTEBOOK_VIDEO_CACHE_DIR"] = empty_cache                     # 隔绝本机共享字体缓存
+                rc, out = node("fonts", env=env)
             self.assertNotEqual(rc, 0, "字体缺失 + 连不上，却返回了成功")
             # 三条信息缺一不可：缺哪个文件、去哪下、怎么换镜像
             self.assertIn("Font download failed", out)
@@ -69,7 +71,7 @@ class FontDownloadFailureTest(unittest.TestCase):
         finally:
             for f, bak in moved:
                 if bak.exists():
-                    bak.rename(f)
+                    bak.replace(f)
             # 恢复断言放在同一个用例里：否则「没恢复」会被下一条的跳过条件吃掉
             now = sorted(p.name for p in FONTS.glob("*.ttf")) + sorted(p.name for p in FONTS.glob("*.otf"))
             self.assertEqual(now, self.baseline, "字体没恢复 —— 后面所有渲染都会因缺字体失败")

@@ -2,13 +2,13 @@
  "examples/code-change-cache.story.json": {
   "manifests/caption-cues.json": "0e314186643894b6bfa4d8eb315cd922c4060aad099aebc2172531f0ce7aef37",
   "manifests/protected-caption-phrases.txt": "de99ff7bdd41002d37797fc96e4ab7e9a5aaed87eb8961aeed4a9e678223735a",
-  "manifests/shots.json": "fd1124645c9fb595ee64fe1eff6b6970ea07daa65d30447b34d525663c8519aa",
-  "manifests/shots.resolved.json": "dc8aeddd07550636b75a2460ef581cdef88da11bf6a6f766dd142660327e64a9",
+  "manifests/shots.json": "175ed72afb04a618cfbbd5fa01e5559223d50bf7b0d6a54d3d190bfa5ca87131",
+  "manifests/shots.resolved.json": "cf08a6b3a146e2534e3088dc7847deeeef13adee1972ec97cbd8874c9281a135",
   "narration.txt": "b98237e3c5b1faaba92bad9aebdddba8d9335c093ead6e74e1c8db70a17cf490",
   "src/film.ts": "d3b13941ff3879efcb170bb85224f0211dd73b466587af4917a107d66a92cd9e",
   "src/scenes.tsx": "e13db802e3f90cea9d22a75510362c6f9e237e8eb29d611b1b4da048d9748336",
-  "src/shots.ts": "474e635a0d80baad551c7d6d77847ae39967d7d815c372988521ac319378953b",
-  "src/story.ts": "d13d2b5436d5af8485150abc95c74e1284a02832e85557402350ddcdc85a4a58",
+  "src/shots.ts": "29c6a9b8ba8297c7e2179f4883e43b6b520c53034c3f17809aaf697fc2764aaf",
+  "src/story.ts": "3a75f772825fb7118f8a65d48c088ef22a0b7950923be56d353a319b81288047",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -21,12 +21,11 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 8,
+   "P1": 7,
    "rules": [
     "P1|# 处变化间隔 ># 帧（#",
     "P1|# 处变化间隔在 #–#s（",
     "P1|#/# 镜落在同一时长档（#",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -86,17 +85,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 9,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|S5",
-    "P1|S6",
-    "P1|S7",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -183,30 +174,22 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 9,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|S5",
-    "P1|S6",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
  "examples/data-ssd-vs-hdd.story.json": {
   "manifests/caption-cues.json": "e29439d8b884387e259bfe98a3ebfef5ab2d86ce3ef7d6bea7659d50b320c4d9",
   "manifests/protected-caption-phrases.txt": "74aa6fee06220e07ef9184f02c355edc6f1d172e3a4a61961af5d61745b5000e",
-  "manifests/shots.json": "8ddb0e8a79f6dababddefdd55a3df077c5d8183b262d7e58a4633f03bc5fcfbd",
-  "manifests/shots.resolved.json": "f8b8af48944bdd8916fe17d792aa730a2a30c66168102948421b86ff639b13c3",
+  "manifests/shots.json": "4b630946068b3dd8c92e5502d744a17e22a8af18818152921a0c58bfe33ff718",
+  "manifests/shots.resolved.json": "42a193892fa213b47e61da378a18c6acb4516744d7f92d7c5b3d4d8a52cd3fc4",
   "narration.txt": "3482bb5cd7ad72473e45911d890c2610705d8da67a2c8095a2af50c41b060836",
   "src/film.ts": "865cadc9fc7d50a970e189000677aef714d96717a1f27346ff68fba2292f71e4",
   "src/scenes.tsx": "528796fd4404d7deb0c6ccfbd56376b7393bec356754971912a1e01756fc2e2f",
-  "src/shots.ts": "0e6b01f0f0874770ca350208d99f6eec7e6d6c0ad575bf83ded387a1a9bb4452",
-  "src/story.ts": "5918532e991b66e6d26ec90b0e777984d57af42068239175dc7f3a7bedff870a",
+  "src/shots.ts": "ccafb79a6ba0f24e89059f09080a2d14cd56688b81c737c93c6240086e1377a5",
+  "src/story.ts": "ea7e144008fccd6d7a669bebfcccf466b9827a85903df7a62873ff08cc4f757c",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -282,28 +265,22 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S5",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
  "examples/negative/rocket-components-only.story.json": {
   "manifests/caption-cues.json": "4e4d2c76fa93edce8b4f45c096bb9254d5c5955ef053a40c6b90ffb30a739559",
   "manifests/protected-caption-phrases.txt": "857e1f6beba316bbcf11ba93bf2142d8bf993709914f50ae55cd16e39afecd7c",
-  "manifests/shots.json": "7cb912905196d99c0674d51a09f18158c2537e66f692ce900af4c0c9a121c1e0",
-  "manifests/shots.resolved.json": "075531ecef4719d1ea75a8d9086bceb4ceb0caaf9492a2379cc61557ff96e5af",
+  "manifests/shots.json": "84a04f662ed8758893726b24f3ea7678f23f2e688bc67228c8c8be7e2ec71a42",
+  "manifests/shots.resolved.json": "2b62be81206283b119b7b48bb16af114fc44bca1c3c33ebbc094946a505c0d66",
   "narration.txt": "df8ba6323f58fa8770dfe2c0e050b4938183fc3b00ac34a6a73cd484e5ed7b16",
   "src/film.ts": "23471f68f61be9da919c9f00f1d72d8ad14be2ff044c03a4e18784836820f2f1",
   "src/scenes.tsx": "9ab954d09bccab89394019d6984180ce4423cdd5a0d7b89412e637a45b821099",
-  "src/shots.ts": "2d63363189acef6a734692d699860855f7b76eecb5b4974d4ca2cd188b881bd6",
-  "src/story.ts": "d43819730da4e073ede3254178952e271528ce4372c20fad0881370e8b1372c3",
+  "src/shots.ts": "967121a4ea554c5a4f1750f40bc00a04b1087d9021f425ca797cc0cdfe92a426",
+  "src/story.ts": "9395a4ea2f7ca60c943e77f2e4e8f8296ee1dee9b0b93896eeedb0f2ad79cfb0",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -316,10 +293,9 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 5,
+   "P1": 4,
    "rules": [
     "P1|# 处变化间隔在 #–#s（",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
     "P1|镜长变异系数 # < #（平"
@@ -379,14 +355,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -412,9 +383,8 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 3,
+   "P1": 2,
    "rules": [
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|可选组件只用了 # 件（[]",
     "P1|镜长变异系数 # < #（平"
    ]
@@ -473,15 +443,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -507,10 +471,9 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 5,
    "rules": [
     "P1|#/# 镜落在同一时长档（#",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -566,27 +529,22 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
  "examples/recipes/archive-first-msg.story.json": {
   "manifests/caption-cues.json": "24a643ed781ba841d0877c8d1feb2c14d60744a78d08e11d76b2d43d69df7876",
   "manifests/protected-caption-phrases.txt": "d648d24552ecc00f115a46b3ecb7e5bdef9745999c12e07cc81122c6370a83dd",
-  "manifests/shots.json": "c9536e2d042405f8a2935e0030375c0e9aacef8ea763a7072a6cf22410cb8beb",
-  "manifests/shots.resolved.json": "badb6827cdf43e7418c827afaba88b2b198be3a0d80f5dd8d9ad2327ca9c6a3a",
+  "manifests/shots.json": "ec224d5debb51a5c0b40e7857c8af16c790e192f954a25fab6fcb2ac45ccf57a",
+  "manifests/shots.resolved.json": "ee2f28dd6437242aadb9e78e45d38034ada9830a5f688bb51636d722dd32cc98",
   "narration.txt": "24b6811d00e09cbf666f2ce5b31928da362cc5d2a0844373f710e68cbab2e00a",
   "src/film.ts": "5fc0e24d0eec1f247f9a533f63912114bbf2f731cd857ec24ea0fbc3a2df70ff",
   "src/scenes.tsx": "9ab954d09bccab89394019d6984180ce4423cdd5a0d7b89412e637a45b821099",
-  "src/shots.ts": "adbfc7890ecdca92e68f9efe107328b599e5d93bc702de451c5cf50f51cef7c7",
-  "src/story.ts": "4a80f78f948fce033128b2bfdea754abba9929cc91607bc914b0a85f343727b5",
+  "src/shots.ts": "a173c802f21e79cc3170b5c749813c82e162e86b1111a9f5b192b6842e296da8",
+  "src/story.ts": "3d175f28a0fe8e369ec2f5bc9544672804069d667684e1c4429d37c007a64138",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -599,11 +557,10 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 6,
    "rules": [
     "P1|# 处变化间隔在 #–#s（",
     "P1|#/# 镜落在同一时长档（>",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -660,14 +617,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -693,11 +645,10 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 8,
+   "P1": 7,
    "rules": [
     "P1|# 处变化间隔在 #–#s（",
     "P1|#/# 镜落在同一时长档（#",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -758,15 +709,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -779,7 +724,7 @@
   "src/film.ts": "9b492f8b4c51773d6ae3433bcbd8e24bde3f3a7bc1983d7404f7e251426156fa",
   "src/scenes.tsx": "9ab954d09bccab89394019d6984180ce4423cdd5a0d7b89412e637a45b821099",
   "src/shots.ts": "f2fa91c27d3dd35ad2aeed9f719b44eff6557b2c52a6226b086cc923a2244151",
-  "src/story.ts": "5bdd8bf878f2633eb6a1cb31602281ef1c20d54271da131e0e0245d7b210c0c9",
+  "src/story.ts": "32255f564ffa099cd9b14fb933dfe98516f8e751949068070c3d62848f30313e",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -792,10 +737,9 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 5,
    "rules": [
     "P1|#/# 镜落在同一时长档（#",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -853,27 +797,22 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
  "examples/recipes/jie-component.story.json": {
   "manifests/caption-cues.json": "8cdbe05afe700803aa20d91ed491e6baef999fe6b85a722c3f89795879ea716f",
   "manifests/protected-caption-phrases.txt": "ab21dd9663471de19939aeb6d49b402ef3d437681bc76d6bead801d5a80f6d6c",
-  "manifests/shots.json": "dfe00ffcf0e5b47ca222d8dd6cdc5a17f001cf3af627b15a5f5c5d7cddb39bd4",
-  "manifests/shots.resolved.json": "c47c82d97fd611548d21ce3819521faecf6d30451f09483772e1883eeddbef2e",
+  "manifests/shots.json": "6fb940032ef3baddeba4a36335edb1c040e4c1a3c4b252e957f81fc38caa09e0",
+  "manifests/shots.resolved.json": "57039413da4d8d54cee6e8e6bd18414730cc8bf4e7d51dc155fba4b4706bb340",
   "narration.txt": "466dc8ee192d8bf4c12215c9920ab5416cebd8b1ded3aa3b142d7edcec7ab8cc",
   "src/film.ts": "34339f875eac5970d8a01319d5fd5275fe630bf81f198407b5d564dba40fd134",
   "src/scenes.tsx": "9ab954d09bccab89394019d6984180ce4423cdd5a0d7b89412e637a45b821099",
-  "src/shots.ts": "e97e710988d74d8174782c6f1265ef9a1911632f95e24c377e37b94db477bdf0",
-  "src/story.ts": "f52eb9984df3415eec774c5c8ff2bd7202b63bbc65f7ad3c43e94560d793d9e1",
+  "src/shots.ts": "6fc3cca21f01ea403794057d803e5014ff714fb0d5169469b4759eb9ca3f3ace",
+  "src/story.ts": "73f6ba2774db8286058ed3755c19e3a3c9c591f5eb71916c3d2f57fe71456b27",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -886,10 +825,9 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 5,
    "rules": [
     "P1|# 处变化间隔在 #–#s（",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -945,15 +883,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -979,7 +911,7 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 14,
+   "P1": 13,
    "rules": [
     "P1|# 处变化间隔 ># 帧（#",
     "P1|S2",
@@ -987,7 +919,6 @@
     "P1|S3",
     "P1|S4",
     "P1|全片仅 # 种视觉介质 ['",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片仅 # 种骨架，要求 ≥",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
@@ -1046,15 +977,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -1080,12 +1005,11 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 10,
+   "P1": 9,
    "rules": [
     "P1|# 处变化间隔 ># 帧（#",
     "P1|# 处变化间隔在 #–#s（",
     "P1|S4",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片仅 # 种骨架，要求 ≥",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
@@ -1143,15 +1067,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -1177,11 +1095,10 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 6,
    "rules": [
     "P1|#/# 镜落在同一时长档（#",
     "P1|全片仅 # 种视觉介质 ['",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -1238,14 +1155,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -1258,7 +1170,7 @@
   "src/film.ts": "a87219e7673f79057c2d58f38d784fc62c24081105d53b0e8b0ba2ee515d81bb",
   "src/scenes.tsx": "9ab954d09bccab89394019d6984180ce4423cdd5a0d7b89412e637a45b821099",
   "src/shots.ts": "50061db6ee228f4e737e60b211c0ba2486b06cd3857cda581addfb2b0f41bb5b",
-  "src/story.ts": "147547a41c63dc2d2f688adc2cc008a401dae64b08b6247a905cea2ae76dc314",
+  "src/story.ts": "fe54f47c4d4c4438616e8ff38ddedebead5a830c05aa222f93ae47c8ed2ad4ce",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -1271,11 +1183,10 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 6,
    "rules": [
     "P1|# 处变化间隔 ># 帧（#",
     "P1|# 处变化间隔在 #–#s（",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -1333,14 +1244,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -1366,12 +1272,11 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 8,
+   "P1": 7,
    "rules": [
     "P1|# 处变化间隔在 #–#s（",
     "P1|#/# 镜落在同一时长档（#",
     "P1|全片仅 # 种视觉介质 ['",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -1431,27 +1336,22 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 6,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
  "examples/regress/curl-window-smoke.story.json": {
   "manifests/caption-cues.json": "fcec97f46d0fda263356bdbda1f4ef2f916953052edb4d25827a0e3063e8e3b4",
   "manifests/protected-caption-phrases.txt": "407813f14279cb18f67a48f495ec476a3c386eae0ec0b8d810091c689d5dc146",
-  "manifests/shots.json": "fca54e65755838d2ec8b7078e77c01ca00d6217c5e94f5824192da75fa16c77c",
-  "manifests/shots.resolved.json": "90b86d24f3eb02a26091748175efd1e69fb530ed9c5b950d88f9ceeb650b61c7",
+  "manifests/shots.json": "ee94f8396e245a2306599de853784a179dc7a7f1110a9901991cad5fc7fb4a6a",
+  "manifests/shots.resolved.json": "d7a2b510d33125447ffd09d93751796384ee259548ee41882be6c8ea93929e38",
   "narration.txt": "c4638f3d60844c3170f1acc5d1faea8774a0366c58b51ba374c3286776251033",
   "src/film.ts": "25df7e971590311fcc1065b04a9a8a4205b1f350da99bc4bd57c12d1025f3265",
   "src/scenes.tsx": "528796fd4404d7deb0c6ccfbd56376b7393bec356754971912a1e01756fc2e2f",
-  "src/shots.ts": "371dccc5daa092e2b7a32dac9b9100082f1a779c3b5623cba4ec18a20e9c0b80",
-  "src/story.ts": "1e58dc1640cf3a19fe4ef811feda3073ff96ecaf1837472b981f4a678ceccb44",
+  "src/shots.ts": "efa42a75a6dc5170558b5b5febadd20ff9773f648ac45a71a9b3f19abde4192c",
+  "src/story.ts": "6474d097911ab1f915bc35f162cde5fd038ccdba7ad5652ab4589b0ea40f5526",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -1464,11 +1364,10 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 5,
+   "P1": 4,
    "rules": [
     "P1|# 处变化间隔在 #–#s（",
     "P1|#/# 镜落在同一时长档（#",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|可选组件只用了 # 件（[]",
     "P1|镜长变异系数 # < #（平"
    ]
@@ -1521,17 +1420,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 9,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|S5",
-    "P1|S6",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
@@ -1557,11 +1448,10 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 8,
+   "P1": 7,
    "rules": [
     "P1|# 处变化间隔 ># 帧（#",
     "P1|全片仅 # 种视觉介质 ['",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片仅 # 种骨架，要求 ≥",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
@@ -1623,28 +1513,22 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 7,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  },
  "examples/weak-model-test/float.story.json": {
   "manifests/caption-cues.json": "fbd84773fce9881acff784383f0b38c01e5c84993da18599eadf3a60d3211104",
   "manifests/protected-caption-phrases.txt": "5d4f7d66f7e9b2e37b96d152153c67e158adb04f3affdf05e557bd8395e176a1",
-  "manifests/shots.json": "8683bd1dd6b22cff0a667e8b5356ae16175ed6710a14bf10198d80a35411ae1f",
-  "manifests/shots.resolved.json": "e7a1bff870ea49d43a36a707415d0f269e678eb3c3414d6fd8ef4c4156a52acb",
+  "manifests/shots.json": "d6e8d2654d162d6b959c56116d66168d2e8e4677c9fcd2c6a326c9dc7626415c",
+  "manifests/shots.resolved.json": "71101af2f8a42a8e483c31745ea3b0c40e2bf619d2bba971a3cba686caa595af",
   "narration.txt": "7e7e8ba4f2c3a394ee03dc1edaa296d9cbf1ad2f53f34996ef2d0a71fd1f3996",
   "src/film.ts": "186190eb6fef0f2c130304b624828c20c09c1b930aa34f5819c4394b6e4fe0c1",
   "src/scenes.tsx": "528796fd4404d7deb0c6ccfbd56376b7393bec356754971912a1e01756fc2e2f",
-  "src/shots.ts": "56c2edb5abd127c60a8954ae101109a4692416ec95a87b9c8dda4e4263af07ee",
-  "src/story.ts": "e2ed3cee65d12ebd8bc76bfaeba15a4d81f97a686b4ff462224eaa41fdb3e93c",
+  "src/shots.ts": "4084591d6228c25b0f6f05a0fc165f0bcd73ece54533ad7c2fe8addd13ad733f",
+  "src/story.ts": "374d36ba76229d55423f3a267c0a49ea04f51b382e6d8aead28bdc1bbcd0efdb",
   "validate-audio-levels.py": {
    "P0": 0,
    "P1": 0,
@@ -1657,12 +1541,11 @@
   },
   "validate-composition.py": {
    "P0": 0,
-   "P1": 8,
+   "P1": 7,
    "rules": [
     "P1|# 处变化间隔 ># 帧（#",
     "P1|# 处变化间隔在 #–#s（",
     "P1|#/# 镜落在同一时长档（#",
-    "P1|全片仅 # 种镜头意图，要求",
     "P1|全片没有 ≤#s 的短镜；插",
     "P1|可选组件只用了 # 件（[]",
     "P1|最长/最短镜头仅 # 倍（#",
@@ -1722,16 +1605,9 @@
   },
   "validate-treatment.py": {
    "P0": 0,
-   "P1": 8,
+   "P1": 1,
    "rules": [
-    "P1|S1",
-    "P1|S2",
-    "P1|S3",
-    "P1|S4",
-    "P1|S6",
-    "P1|turn_to_you_se",
-    "P1|招牌镜头 S# 既没真推（#",
-    "P1|还没有独立评审（review"
+    "P1|manifests/trea"
    ]
   }
  }

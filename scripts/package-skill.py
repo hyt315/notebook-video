@@ -15,11 +15,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_text_policy import PACKAGE_BANNED_RE as BANNED_RE, PACKAGE_LINE_ALLOW as BANNED_LINE_ALLOW  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # 面向使用者的根文件：不随包分发版本历史或仓库治理文档。
@@ -29,21 +33,12 @@ REQUIRED = ROOT_FILES + ("scripts/notebook-video.mjs", "assets/lecture-template/
 SKIP_DIRS = {".git", ".github", ".pytest_cache", "__pycache__", "node_modules", "renders", "dist", "build", ".bundle", ".remotion"}
 SKIP_SUFFIXES = {".pyc", ".pyo", ".log", ".tmp", ".mp4", ".mov", ".webm", ".zip"}
 SKIP_NAMES = {".DS_Store", "Thumbs.db"}
-# 开发期与测试夹具目录：只在仓库里用，不进上传包（与 .gitattributes 的 export-ignore 一致）。
+# 开发期与测试夹具目录：只在仓库里用，不进上传包（除 .gitattributes 的 export-ignore 外还含开发期示例目录）。
 DEV_PREFIXES = ("scripts/dev/", "docs/", "examples/negative/", "examples/regress/", "examples/weak-model-test/")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 BANNED_TEXT_EXTS = {".md", ".markdown", ".json", ".py", ".mjs", ".cjs", ".ts", ".tsx", ".txt", ".yaml", ".yml"}
 BANNED_SCAN_SKIP = ("assets/vendor/budoux/", "assets/lecture-template/package-lock.json", "assets/lecture-template/package.json",
                     "LICENSE", "NOTICE")
-BANNED_RE = re.compile(
-    r"踩过|事故|上一版|那一轮|复核第二轮|均分\s*\d|没过\s*\d+\s*分|病灶|止血|回归夹具|P2-\d+"
-    r"|(?<![\w@./\-])v?[23]\.\d+\.(?:\d+|x)(?![\w.])|(?<![\w@./\-])v[23]\.\d+(?![\w.])"
-)
-BANNED_LINE_ALLOW = (
-    "perfect-freehand", "opentype.js", "shaders@", "SC 1.4.3", "OFL-1.1", "CC BY", "GPL-3.0",
-    "Apache-2.0", "package.json", "remotion", "Serif2.003", "1.522", "v2.0", "validate-skill-consistency.py",
-    "manifest.json", "test_process_words.py",
-)
 
 
 def rel(path: Path) -> str:
@@ -73,11 +68,29 @@ def collect_files(include_fonts: bool = False) -> list[Path]:
     if missing:
         raise ValueError(f"技能必需文件缺失：{missing}")
     files = [ROOT / r for r in ROOT_FILES]
+    dev_sub = {
+        ("scripts", "dev"),
+        ("examples", "negative"),
+        ("examples", "regress"),
+        ("examples", "weak-model-test"),
+    }
     for dirname in RUNTIME_DIRS:
         base = ROOT / dirname
         if not base.is_dir():
             raise ValueError(f"技能运行目录缺失：{dirname}/")
-        files.extend(p for p in base.rglob("*") if p.is_file() and not excluded(p, include_fonts))
+        if dirname == "docs":
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dp = Path(dirpath)
+            rel_dir = dp.relative_to(ROOT).parts
+            dirnames[:] = [
+                d for d in dirnames
+                if d not in SKIP_DIRS and (rel_dir + (d,)) not in dev_sub
+            ]
+            for name in filenames:
+                p = dp / name
+                if not excluded(p, include_fonts):
+                    files.append(p)
     return sorted(set(files), key=rel)
 
 
@@ -128,7 +141,7 @@ def scan_banned_patterns(files: list[Path]) -> list[str]:
         r = rel(path)
         if path.suffix.lower() not in BANNED_TEXT_EXTS or r.startswith(BANNED_SCAN_SKIP):
             continue
-        if r == "manifest.json" or r == "scripts/validate-skill-consistency.py" or r == "scripts/package-skill.py":
+        if r in {"manifest.json", "scripts/validate-skill-consistency.py", "scripts/package-skill.py", "scripts/skill_text_policy.py"}:
             continue
         if r in {"README.md", "README.en.md", "DEPENDENCIES.md"}:
             continue

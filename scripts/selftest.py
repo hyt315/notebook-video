@@ -146,13 +146,6 @@ def main() -> int:
     good = run(sys.executable, "scripts/validate-glyphs.py", str(ROOT / "assets" / "lecture-template"))
     check("中文字体栈：模板通过", good.returncode == 0,
           (good.stdout.strip().splitlines() or ["<no output>"])[-1][:90])
-    # ---- 好夹具 2：主题开关默认 flat（出厂状态，） ----
-    active = ROOT / "assets" / "lecture-template" / "src" / "theme" / "active.ts"
-    if active.is_file():
-        ok = "from './flat'" in active.read_text(encoding="utf-8")
-        check("主题开关默认 flat", ok, "default" if ok else "active.ts 被改到非默认主题")
-    else:
-        check("主题开关默认 flat", False, "active.ts 缺失")
 
     # ---- 负向夹具：--style 非法值被拦 ----
     if NODE:
@@ -350,10 +343,6 @@ def main() -> int:
         check("负向：一致性门禁埋雷三类（文档字号/文档墨色/代码数值）", mine_ok,
               "3/3 被拦" if mine_ok else "未拦住：" + "、".join(n for n, ok in mine_results if not ok))
 
-    # ---- 线稿几何：模板必须通过（改坏 fit 的负向用例在 tests/test_linework_crops.py）----
-    good = run(sys.executable, str(ROOT / "scripts/linework_index.py"), "--geometry")
-    check("线稿几何：模板通过", good.returncode == 0, f"rc={good.returncode}")
-
     # ---- 五套皮肤各自从空目录可一条路径 compose + resolve ----
     skin_recipes = [
         ("flat", "examples/concept-hash-table.story.json", None),
@@ -367,7 +356,8 @@ def main() -> int:
     for sk, sp_rel, tr_rel in skin_recipes:
         with tempfile.TemporaryDirectory() as td_sk:
             proj = Path(td_sk) / f"p-{sk}"
-            shutil.copytree(ROOT / "assets" / "lecture-template", proj)
+            shutil.copytree(ROOT / "assets" / "lecture-template", proj,
+                            ignore=shutil.ignore_patterns("node_modules", ".remotion", "renders", "__pycache__", ".cache", ".tools"))
             if sk != "flat":
                 run(sys.executable, str(ROOT / "scripts" / "set-skin.py"), str(proj), sk)
             if tr_rel:

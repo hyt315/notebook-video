@@ -1763,11 +1763,68 @@ const deliver = async (args) => {
 
 // 发布说明：按工程里实际用到的 AI 内容，写出发布时要做的声明。
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-const writePublishNotes = (project) => {
-  const meta = readJson(path.join(project, 'audio', 'narration.meta.json')) || {};
+const normAssetPath = (p) => String(p || '').replace(/\\/g, '/').replace(/^\.\//, '');
+const collectUsedAiImages = (project) => {
+  const activeTxt = (() => {
+    try { return fs.readFileSync(path.join(project, 'src', 'theme', 'active.ts'), 'utf8'); } catch { return ''; }
+  })();
+  const activeSkin = (activeTxt.match(/from\s+['"]\.\/([a-z0-9_-]+)['"]/i) || [])[1] || '';
+  const resolved = readJson(path.join(project, 'manifests', 'shots.resolved.json'));
+  const resolvedShots = resolved && Array.isArray(resolved.shots) ? resolved.shots : [];
+  const resolvedTheme = (resolved && resolved.theme) || activeSkin;
+  const usedBgFiles = new Set();
+  for (const s of resolvedShots) {
+    if (s && s.bgFile) {
+      const f = normAssetPath(s.bgFile);
+      usedBgFiles.add(f.startsWith('public/') ? f : `public/${f}`);
+    } else if (s && ['main', 'chapter', 'quiet'].includes(s.bg) && resolvedTheme) {
+      usedBgFiles.add(`public/bg/bg-${resolvedTheme}-${s.bg}.webp`);
+    }
+  }
+  const seen = new Map();
+  const bgDoc = readJson(path.join(project, 'manifests', 'backgrounds.json'));
+  const bgList = bgDoc && Array.isArray(bgDoc.backgrounds) ? bgDoc.backgrounds : [];
+  for (const entry of bgList) {
+    if (!entry || entry.source?.kind !== 'ai-generated') continue;
+    const f = normAssetPath(entry.file);
+    const normFile = f.startsWith('public/') ? f : `public/${f}`;
+    if (usedBgFiles.size > 0 && usedBgFiles.has(normFile)) {
+      seen.set(normFile, entry.id || normFile);
+    }
+  }
   const assets = readJson(path.join(project, 'manifests', 'visual-assets.json'));
   const list = Array.isArray(assets) ? assets : (assets && Array.isArray(assets.assets) ? assets.assets : []);
-  const aiImages = list.filter((a) => a && a.source_type === 'ai-generated').map((a) => a.id || a.path);
+  for (const a of list) {
+    if (!a || a.source_type !== 'ai-generated') continue;
+    const p = normAssetPath(a.path);
+    const key = p || String(a.id || '');
+    if (!key) continue;
+    if (p.startsWith('public/bg/')) {
+      if (usedBgFiles.size > 0) {
+        if (usedBgFiles.has(p)) seen.set(key, a.id || p);
+      } else if (activeSkin) {
+        if (p.includes(`/bg-${activeSkin}-`)) seen.set(key, a.id || p);
+      } else {
+        seen.set(key, a.id || p);
+      }
+    } else {
+      seen.set(key, a.id || p);
+    }
+  }
+  const mediaDoc = readJson(path.join(project, 'manifests', 'media.json'));
+  const mediaItems = mediaDoc && Array.isArray(mediaDoc.items) ? mediaDoc.items : [];
+  for (const m of mediaItems) {
+    if (!m) continue;
+    if (m.source === 'ai-generated' || m.source_type === 'ai-generated') {
+      const f = m.file ? `public/media/${normAssetPath(m.file)}` : String(m.id || '');
+      if (f) seen.set(f, m.id || m.file);
+    }
+  }
+  return [...seen.values()];
+};
+const writePublishNotes = (project) => {
+  const meta = readJson(path.join(project, 'audio', 'narration.meta.json')) || {};
+  const aiImages = collectUsedAiImages(project);
   const ttsVoice = meta.engine === 'edge' ? (meta.voice || 'edge-tts') : '';
   const ai = [];
   if (ttsVoice) ai.push(`配音由语音合成生成（${ttsVoice}）`);
@@ -1776,7 +1833,7 @@ const writePublishNotes = (project) => {
   if (ai.length) {
     lines.push('本片含 AI 生成内容，发布时在投稿页勾选「内容由 AI 生成」声明：', '', ...ai.map((x) => `- ${x}`));
   } else {
-    lines.push('未检测到 AI 合成配音或 AI 生成图片；配音若来自外部 TTS，仍需在投稿页声明。');
+    lines.push('未检测到 AI 合成配音或已登记的 AI 生成图片；若配音来自外部 TTS 或使用了未登记的 AI 生成图，仍需在投稿页声明。');
   }
   lines.push('', '## 随片文件', '', '- 字幕：captions.srt', '- 封面：poster.jpg', '');
   const out = path.join(project, 'renders', 'publish.md');

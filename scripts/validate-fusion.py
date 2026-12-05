@@ -50,12 +50,15 @@ EXEMPT = {"abstract", "software"}
 #   comp_ceiling  多框组件的上限（只有 freeform 用：声明了不用组件，就别偷偷用）
 #   subject  "run"   = 主题物必须至少出现一次（有手账页可承载）
 #            "named" = 全组件片没有纸可贴，主题物只能靠 see / title 点名
+TYPEFACE_CEILING = 0.40
+TYPEFACE_CEILING_FREEFORM = 0.55
+
 MODES = {
-    "hybrid":    {"page": (0.20, 0.75), "comp": 0.25, "comp_ceiling": None, "typeface": 0.40, "subject": "run",
+    "hybrid":    {"page": (0.20, 0.75), "comp": 0.25, "comp_ceiling": None, "typeface": TYPEFACE_CEILING, "subject": "run",
                   "why": "混合：手账页负责「看」，组件负责「懂」"},
-    "component": {"page": (0.00, 0.12), "comp": 0.60, "comp_ceiling": None, "typeface": 0.40, "subject": "named",
+    "component": {"page": (0.00, 0.12), "comp": 0.60, "comp_ceiling": None, "typeface": TYPEFACE_CEILING, "subject": "named",
                   "why": "全组件：内容本身就是结构（流程 / 对比 / 清单 / 数据），没有实物可拍"},
-    "freeform":  {"page": (0.40, 1.00), "comp": 0.00, "comp_ceiling": 0.10, "typeface": 0.55, "subject": "run",
+    "freeform":  {"page": (0.40, 1.00), "comp": 0.00, "comp_ceiling": 0.10, "typeface": TYPEFACE_CEILING_FREEFORM, "subject": "run",
                   "why": "全非组件：只有手账页与直书，零纸条卡"},
 }
 

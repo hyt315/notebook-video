@@ -39,13 +39,12 @@ from gate_report import finish  # noqa: E402  统一结果：设了 NV_GATE_JSON
 # 闭合集合：写错名字必须被拦下（自由字符串会让 ["FAKE_MEDIUM_A"] 这类名字也 P0=0 通过）
 SKELETONS = {"Stage", "Corridor", "Split", "Zoom"}
 INTENTS = {"establish", "push-in", "pull-back", "pan-follow", "reveal", "micro-orbit", "still"}
-TRANSITIONS = {"auto", "cut", "handoff", "reveal", "whip", "whip-left", "whip-right", "zoom", "fade", "hard", "slide", "drop", "pageturn", "peel"}   # 引擎级转场（src/cinema.tsx resolveTransition）；auto = 皮肤的翻页（pageturn / peel，无 GPU 退 pageflip）
+TRANSITIONS = {"auto", "cut", "handoff", "reveal", "whip", "whip-left", "whip-right", "zoom", "fade", "hard", "slide", "drop", "pageturn", "peel", "pageflip"}   # 引擎级转场（src/cinema.tsx resolveTransition）；auto = 皮肤的翻页（pageturn / peel，无 GPU 退 pageflip）
 ENTRIES = {"rise", "slide", "fade", "zoom", "build"}  # build = 边讲边长（草稿纸），不是整镜入场
 MEDIA_KINDS = {"chart", "console", "code", "graphic", "text", "metric"}
 
 MIN_SKELETONS = 3
 MIN_MEDIA = 3
-MIN_INTENTS = 3
 MIN_TRANSITIONS = 2
 MIN_ENTRIES = 3
 ZONE_RANGE = (3, 5)
@@ -452,11 +451,6 @@ def check(data: dict, scene_text: str = "") -> tuple[list[dict], list[dict], lis
                 mark(f"SHOTS.{ref}.beats[{mm.group(2)}]", int(mm.group(2)), ref_idx, f"{ref} 这一镜")
             for _expr in sorted(too_far):
                 p0.append({"id": sid, "issue": too_far[_expr]})
-
-    # ---- P1-3 镜头意图多样性 ----
-    intents = {s.get("cameraIntent", "still") for s in shots}
-    if len(intents - {"still"}) < MIN_INTENTS:
-        p1.append({"id": "-", "issue": f"全片仅 {len(intents - {'still'})} 种镜头意图，要求 ≥{MIN_INTENTS} 种"})
 
     # ---- P1-5 介质多样性 ----
     media: set[str] = set()

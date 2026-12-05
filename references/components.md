@@ -27,7 +27,7 @@
 ## 2. craft：手作材质组件（均传 `f={f}`）
 
 面向 `journal` / `papercut` / `archive`（可经合成 `NotebookVideoCraftSheet` 查看样张）：
-- **文字与印章**：`HandLettering`（≤10 字描墨填墨锤子帧）、`HandNote`（≤16 字手写批注，必填 `x`/`y`）、`Seal`（2–4 字朱砂印，必填 `x`/`y`）。
+- **文字与印章**：`HandLettering`（≤10 字描墨填墨大字，与 `hammer` 帧 16 字锤子句上限区分）、`HandNote`（≤16 字手写批注，必填 `x`/`y`）、`Seal`（2–4 字朱砂印，必填 `x`/`y`）。
 - **笔触与纸面**：`InkPath`、`Underline`、`InkCircle`、`PaperSheet`、`WashBlob`、`CutPaper`。
 - **真图版与放大镜**：`Loupe`、`ArchivePhoto`、`PinnedPhoto`、`LoupeMedia`。
 - **纸面附件**：`TapeStrip`（和纸胶带）、`FibreOverlay`（纸纤维覆盖层），从 `theme/craft-common` 重新导出。

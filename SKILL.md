@@ -1,6 +1,6 @@
 ---
 name: notebook-video
-description: Turn a topic into a Chinese 16:9 teaching video with React, TypeScript and Remotion. Draft-paper narration, no pen on screen; each element appears only when the voice-over reaches it and grows in progressively. Notebook pages (the `page` layout with real archival media, a magnifier, handwriting, a red seal) alternate with explaining components (flow, compare, bars, numbers, code). Themes are flat / cel components, or journal / papercut / archive hand-made skins with a director layer. Includes optional teaching blueprints, golden examples, and one command (`node scripts/make-video.mjs`, `make-video.cmd` on Windows) that runs hard gates with auto-fixes and renders stills or the MP4. Real media from Wikimedia Commons / Openverse with on-screen credits; TTS (edge-tts or your own recording) drives caption timing; semantic SFX, no BGM, no runtime image-generation or network asset calls. Use when the user asks to 做科普视频, 讲解视频, 概念讲解, 代码讲解, 数据对比视频, 流程讲解, 踩坑提醒, 产品讲解, 30 秒到数分钟的中文讲解短片, 或把一段文字讲解做成 MP4.
+description: Turn a topic into a Chinese 16:9 explainer video rendered to MP4 with React, TypeScript and Remotion. The screen is a draft-paper sheet being written while narrated — no pen; elements appear only when the voice-over reaches them and grow in progressively. Notebook pages (real archival media, magnifier, handwriting, red seal) alternate with explaining components (flow, compare, bars, numbers, code). Skins are flat / cel components, or journal / papercut / archive hand-made skins. Real media comes from Wikimedia Commons / Openverse with on-screen credits; TTS or your own recording drives caption timing; semantic SFX only, no BGM, no runtime image generation or network asset fetches. Use when the user wants a video that explains something — 做科普视频、讲解视频、概念讲解、代码讲解、算法讲解、数据对比视频、流程讲解、教程视频、踩坑提醒、产品讲解、技术原理讲解、讲清楚一件事, or 把一段文字、一篇文章做成讲解短片（30 秒到几分钟）. Not for PPT、配音、剪辑拼接、加字幕、转竖屏、写文章、只写口播稿、海报、流程图、思维导图、数据大屏、动画 Logo、带货视频、宣传片、录屏, or 只要文字讲解（不要视频）.
 ---
 
 # notebook-video · 草稿纸讲解：讲到哪，长到哪
@@ -32,7 +32,7 @@ description: Turn a topic into a Chinese 16:9 teaching video with React, TypeScr
 |---|---|---|
 | **手账页** | 承载真图版、照片、放大镜、手写与朱印 | `layout: "page"`（`plate` / `loupe` / `ink`），容器是纸不套圆角框 |
 | **组件** | 拆开、对比、算清数据与过程 | `flow` / `compare` / `list` / `bars` / `number` / `code` |
-| **直书页** | 单一核心关系或锤子句，字号定层级 | `type`；每行 ≤10 字、≤5 行、全片 ≤40% |
+| **直书页** | 单一核心关系或锤子句，字号定层级 | `type`；每行 ≤ `CAP_MAX_TEXT`（10 字，引文 ≤ `CAP_MAX_QUOTE`（24 字），锤子句 ≤ `CAP_MAX_HAMMER`（16 字））、≤5 行；全片上限 `hybrid`/`component` `TYPEFACE_CEILING`（40%）、`freeform` `TYPEFACE_CEILING_FREEFORM`（55%） |
 
 | 题目类型 | `mode`（`validate-fusion` 契约） | 皮肤 | 起手式 |
 |---|---|---|---|

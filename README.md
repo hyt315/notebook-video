@@ -4,7 +4,7 @@
 
 **把一个知识点变成一支 16:9 中文讲课视频：手账页承载真东西、组件负责讲清，线稿可选；引擎虚拟镜头跟着讲，一条命令出片，客观门禁自动修。**
 
-[![Release](https://img.shields.io/github/v/release/hyt315/notebook-video?sort=semver)](https://github.com/hyt315/notebook-video/releases)
+[![Release](https://img.shields.io/badge/release-v3.10.0-0969da)](https://github.com/hyt315/notebook-video/releases/tag/v3.10.0)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555)](references/technique.md#cross-platform-compatibility)
 [![Themes](https://img.shields.io/badge/themes-flat%20%7C%20cel%20%7C%20journal%20%7C%20papercut%20%7C%20archive-ff7a59)](references/themes/system.md)
@@ -57,20 +57,20 @@
 | **蓝图与黄金样例** | 7 个融合配方 + 10 个蓝图（5 个组件路线 + 5 个手作结构族），每镜的 `$components` 写明骨架与组件；黄金样例 `examples/`（含 `examples/recipes/`）；未填的 `<<占位符>>` 直接报错 |
 | **一条命令** | `make-video.mjs`：resolve-shots → 门禁 → tsc → 单浏览器 `--stills` 静帧接触表或 1440p 整片渲染 → `renders/report.md`（首屏含客观摘要与评审卡）；Windows 有 `make-video.cmd` |
 | **跨工程共享缓存** | `deps-cache.mjs` 与 `browser-exec.mjs` 按锁文件哈希与校验和自动复用用户级缓存（`NOTEBOOK_VIDEO_CACHE_DIR`）中的 `node_modules`、`npm-cache`、已有 `chrome-headless-shell` 渲染浏览器与字体，多片并行或连续新建不重复下载（`NOTEBOOK_VIDEO_SHARED_DEPS=0` 可关闭链接复用） |
-| **交付不只是一个 mp4** | 整片渲完自动再出 `renders/captions.srt`（画面里那套断句，不是重新识别）和 `renders/poster.jpg`（取 `treatment.signature_shot` 的落定帧，且不画字幕）。单独重出：`poster` / `export-srt` / `deliver` |
+| **交付不只是一个 mp4** | 整片渲完自动再出 `renders/captions.srt`（画面里那套断句，不是重新识别）、`renders/poster.jpg`（取 `treatment.signature_shot` 的落定帧，且不画字幕）与 `renders/publish.md`（按工程实际使用的背景与素材生成 AI 披露声明）。单独重出：`poster` / `export-srt` / `deliver` |
 | **改完能对比** | `eval-project 旧工程 新工程` 把片子拆成可比的数据（镜长分布、版式 / 介质 / 转场 / 运镜意图种类、运镜覆盖、字幕密度、空场读数）并给 Δ。**不打分**：阈值只在门禁里存一处 |
 | **先看 30 秒再渲全片** | `notebook-video preview <工程>` 只渲一段（缺省前 30 秒、半分辨率）并出接触片和响度读数；`--shot=S6` 只看一镜。改一版看一版不必等整片。30 秒片段的耗时随机器差异很大，首次还要加上打包时间 |
 | **全片一镜不漏** | `notebook-video sweep <工程>` 每镜截一张落定态、拼成一张体检表（`renders/sweep-sheet.jpg`），八镜约 60 秒跑完，判空场用的是渲染期同一套阈值。`preview` 只看开头，片子长了尾巴容易漏——这一步补的就是它 |
 | **门禁与自动修** | 硬门禁只管客观问题（取景切字、字号地板（`validate-typography` 按渲染布局计算，要读的字 ≥64 设计 px，不依赖 OCR）、对比度 ≥4.5:1、字幕每行 ≤16 字、字幕读速硬上限 `CPS_MAX` ≤9 加权字/秒（无配音排时长基准 `READ_CPS` = 4.5 字/秒）、叠层 ≤5% 建议 / >30% 拦截、帧流畅度 / A-V 偏移 / 曝光 / 画面静止、音画同步、音效电平），能修的自动修；主观项只给建议 |
 | **确定可复现** | 所有动画都是帧号的纯函数（不用 `Math.random`、CSS 动画、计时器）；运行时不调用生图模型、不联网取图（预置静态背景与素材均登记许可与 sha256） |
 
-## 近期变化（[v3.9.0](https://github.com/hyt315/notebook-video/releases/tag/v3.9.0)）
+## 近期变化（[v3.10.0](https://github.com/hyt315/notebook-video/releases/tag/v3.10.0)）
 
-- **字号门禁必跑**：新增 `validate-typography.py`，按渲染布局计算字号，要读的字（字幕、章节标、卡片主文案）不足 64 设计 px（手机 12 CSS px）即拦截；零依赖、不靠 OCR、不会 SKIPPED，已接入 `make-video`。
-- **五套皮肤重绘**：`archive` 改为冷白背光档案灯台，`flat` 改为天空蓝 / 奶油底配纯白卡片，`journal`、`papercut` 主背景重绘，五套皮肤一帧可辨，背景库体积下降约 590 KB；`papercut` 字幕墨色加深至 `#6e0c10`（≥7:1）。
-- **auto 路线去模板感**：`list` 新增两列卡片网格（`grid`），组件皮肤按叙事关系调度 `whip` / `slide` / `zoom` / `fade` 转场；示例与配方重写，新增 `archive-first-msg`、`papercut-symmetry` 两组可跑配方。
-- **音频与静止段口径**：母带真峰值目标收紧为 `-2.0 dBTP`（混音 `-2.6`、门禁上限 `-1.8`）；`tts.py` 混音前自动归一化旁白；片尾自然定格与 `freezedetect` 统一口径，片中静止仍按 2.5 s 判。
-- **工具链修复**：`--render` 相对路径按工程目录解析；已有工程也会同步示例自带导演层；`validate-media` 支持 VP8/VP8L WebP，`coords-lint` 增加 1080p 越界检查，`validate-caption-sync` 可选 `--audio` 核对时长。
+- **五套皮肤差异化视觉升级**：`auto.tsx` 为 `flat`（同色硬影 + 演播室代码框）、`cel`（四边 `4px` 粗墨框 + 网点 + 黄底漫画标签与斜线网纹柱）、`journal`（纸纤维 + 水彩晕染与手绘笔触/弧线）、`papercut`（`0px` 直角红双线框 + 菱形角标与方印）和 `archive`（`2px` 冷静方角 + 裁切对位线与刻度尺）建立各自独立的表现语言，并修复卡片上边框丢失、节点胶带裁切与双红线重叠。
+- **组件与图表精细化**：`codebox`/`codeline` 启用 Shiki 关键字加粗与注释斜体 + 整行聚光底带；`bars` 补齐共享 X 轴基线与水平参考线；`define` 术语卡独立分层、`compare` 数值支持滚动计数与居中方向徽标、`quiz` 升级字母徽章与右对齐判定胶囊、`TipView` 启用方向指向角。
+- **排版、首镜与复合单位修复**：`lay_bars`/`lay_code`/`lay_quiz` 补齐防溢出联动缩放；`clean_unit` 支持 `MB/s`、`GB/s`、`km/h`、`帧/秒` 等复合速率单位并对未知 `/` 单位显式报错；`lay_page` 在 `page: "ink"` 缺 `big` 时自动回退渲染 `title` 手写大字。
+- **发布披露与自检加固**：`writePublishNotes()` 改为仅统计工程实际使用的 AI 背景与素材，消除手工/档案片误报；`tests/test_first_run.py` 隔离本机共享字体缓存，确保离线错误测试可重复通过。
+- **单源常量、门禁与文档对齐**：`CPS_MIN`/`CPS_MAX` 与 `CODE_TITLE_MAX_PX` 收口至 `contract.json`；抽取 `skill_text_policy.py` 并为校验/打包脚本接入目录剪枝；精简重复门禁，重写 `SKILL.md` 触发描述并补全引擎字段文档。
 
 完整逐版改动见仓库 [CHANGELOG.md](https://github.com/hyt315/notebook-video/blob/main/CHANGELOG.md)。
 
@@ -185,13 +185,13 @@ python scripts/commons-search.py credits ./my-video   # → CREDITS.md
 
 ## 主题
 
-| 皮肤 | 风格 | 选法 |
+| 皮肤 | 风格与适用题材 | 选法 |
 | --- | --- | --- |
-| `flat`（默认） | 天空 / 奶油底面、圆角卡片、柔和硬影，安静的现代教育插画 | `--style=flat` |
-| `cel` | 米白漫画纸、3px 墨边、墨色偏移影、红蓝黄三原色 | `--style=cel` |
-| `journal` | 博物学家手账：暖白棉纸、胶带贴纸、钢笔批注、水彩淡彩，朱砂唯一强调 | `--style=journal` |
-| `papercut` | 红色窗花剪纸：米色宣纸、红纸剪片、双轮廓、朱红无框纯字字幕 | `--style=papercut` |
-| `archive` | 档案灯台：冷白背光台面上的真实档案物件，一个信号色，放大镜 | `--style=archive` |
+| `flat`（默认） | 天空 / 奶油底面、圆角卡片与语义同色硬影、演播室代码框，适合产品讲解、软件工程与工具教程 | `--style=flat` |
+| `cel` | 米白漫画纸、粗黑墨边硬影、网点与黄底漫画标签、红蓝黄三原色，适合高频概念、机制拆解与强节奏对比 | `--style=cel` |
+| `journal` | 博物学家手账：暖白棉纸纹理、和纸胶带、水彩晕染与手绘笔触/弧线，朱砂唯一强调，适合自然科学、观察发现与实验记录 | `--style=journal` |
+| `papercut` | 红色窗花剪纸：米色宣纸纹理、`0px` 直角红双线阴刻、菱形角标与方印、朱红无框字幕，适合对称结构、编码容错与一变多演化 | `--style=papercut` |
+| `archive` | 档案灯台：冷白背光台面、裁切对位线、精密标尺与秒表计时盘、一个信号色加放大镜，适合历史考据、源码溯源与真实文献 | `--style=archive` |
 
 五套皮肤的字幕统一为底部居中 **70 设计像素**（1440p 下 93.3 px）无框纯文字配纸色柔光晕，合并左上紧凑章节徽标的常驻屏幕遮挡 ≤ 5%；手作皮肤同时下载 Noto Serif SC Bold（约 12 MB，校验 `sha256`）用于手账大字，并要求写导演层 `manifests/treatment.json`
 （[references/director.md#director-method](references/director.md#director-method)），组件见 [references/components.md#craft-kit](references/components.md#craft-kit)，风格配方见 [references/director.md#style-recipes](references/director.md#style-recipes)。
@@ -202,8 +202,8 @@ python scripts/commons-search.py credits ./my-video   # → CREDITS.md
 
 | 阶段 | 检查 | 典型拦截 |
 | --- | --- | --- |
-| 构建期（Python） | `resolve-shots`、`validate-composition`、`validate-shot-motion`、`validate-presentation`、`validate-caption-sync`、`validate-semantic-breaks`、`validate-elem-kinds`、`validate-treatment`、`validate-opening`、`validate-facts`、`validate-layering`、`validate-visual-plan`、`validate-fusion`、`validate-glyphs`、`validate-silence`、`validate-audio-levels`、`validate-backgrounds`、`validate-media` | 内容太小、对比度不足、字幕超 16 字或超速、叠层超限、主题物缺席、缺口或元素分支、导演层招牌镜不达标、开场第 0 帧空白、事实出处矛盾、句间不安静或音效偏离、背景/素材权限与清晰度异常 |
-| 渲染期（浏览器内） | `OverlapGate`、`ClippingGate`、`CanvasBoundsGate`、`CardFitGate`、`CaptionFitGate`、`FillGate`、`SlotGuard`、`AssetGate` | 文字碰撞、图形被裁、越出画布、卡片/字幕溢出、字体或素材加载失败 |
+| 构建期（Python） | `resolve-shots`、`validate-composition`、`validate-shot-motion`、`validate-presentation`、`validate-typography`、`validate-caption-sync`、`validate-semantic-breaks`、`validate-elem-kinds`、`validate-treatment`、`validate-opening`、`validate-facts`、`validate-layering`、`validate-visual-plan`、`validate-fusion`、`validate-glyphs`、`validate-silence`、`validate-audio-levels`、`validate-backgrounds`、`validate-media` | 内容太小、对比度不足、字幕超 16 字或超速、叠层超限、主题物缺席、缺口或元素分支、导演层招牌镜不达标、开场第 0 帧空白、事实出处矛盾、句间不安静或音效偏离、背景/素材权限与清晰度异常 |
+| 渲染期（浏览器内） | `OverlapGate`、`ClippingGate`、`CanvasBoundsGate`、`CardFitGate`、`CaptionFitGate`、`FillGate`、`SlotGuard`、`MascotGate`、`AssetGate` | 文字碰撞、图形被裁、越出画布、卡片/字幕溢出、吉祥物遮挡、字体或素材加载失败 |
 | 成片 | `validate-video`、`validate-motion-gaps`、`validate-opening`、`validate-silence`、`validate-ocr` | 尺寸/编码/bt709 色彩、CFR 掉帧卡顿、A/V 偏移、帧级曝光死黑/死白、超长静止、第 0 帧空白、句间底噪 |
 | 技能自检 | `validate-skill-consistency`、`selftest`、`negative-gate-check`、`dev/check-examples`、`dev/check-test-collection`、`dev/purity-smoke` | 文档写了不存在的组件、断链；每道门禁喂坏输入必须拦住；正例过门禁、负例被拦；测试文件没被收集；连续渲与单帧渲画面不同 |
 
@@ -240,7 +240,7 @@ notebook-video/
 - **要用生图模型吗？** 运行时不调用生图模型、不联网取图；维护期预置的背景素材全部在 `manifests/backgrounds.json` 登记来源、生成方法、许可与 `sha256`。画面由组件绘制；图来自用户、Wikimedia Commons / Openverse 或其他授权来源，需要真实界面时用截图 / 录屏。
 - **能做竖屏或 4:3 吗？** 不能，只有 16:9；早期的 4:3 / 3:4 画布、`paper` / `sticker` 皮肤与 `--classic` 示例工程已删除，旧工程不再支持。
 - **题目需要一张专属的图怎么办？** 照 `src/custom/RequestLane.tsx` 写一个组件，在 `src/custom/index.ts` 注册即可。
-- **story.json 和手写场景一样好看吗？** 接近但不等同：story.json 的版式由 `auto.tsx` 绘制。默认走 story.json + 蓝图；要逐镜手调版面时再改写成手写组件场景。
+- **story.json 和手写场景一样好看吗？** 接近但不等同：`auto.tsx` 已按五套皮肤定制卡片、代码框、柱状图、大数字与测验题卡的专属视觉语言。默认推荐走 `story.json` + 蓝图；要逐镜手调复杂交互版面时再改写成手写组件场景。
 - **渲染慢吗？** 先用 `--stills` 看静帧（单浏览器会话一次打包出图）；整片缺省按 `2560×1440` 交付（`--scale=0.75` 可降回 `1920×1080`）。
 - **仓库里有演示视频吗？** 没有。为保持仓库轻量，演示成片不入库；用 `--stills` 在本地出静帧即可看到效果。
 

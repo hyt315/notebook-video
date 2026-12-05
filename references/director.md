@@ -10,7 +10,7 @@
 2. **专属隐喻（`metaphor`）**：`idea` + `why_unique`——换成相邻选题立刻失效才算成立。
 3. **皮肤契合（`medium`）**：说明为何非此手作媒介（手账考据/档案灯台/剪纸层叠）不可。
 4. **顿悟原生动作（`native_move`）**：在认知转折点设计只有该媒介能演出的动作（水彩抽干留墨、放大镜落片、剪纸掀层）。
-5. **三候选结构（`candidates` / `chosen`）**：≥3 个候选、覆盖 ≥2 个结构族（`medium-metaphor`、`kishotenketsu`、`mystery`、`scale-ladder`、`experiment`），注明取舍原因。
+5. **三候选结构（`candidates` / `chosen`）**：3 个候选（门禁按恰好 3 个检查）、覆盖 ≥2 个结构族（`medium-metaphor`、`kishotenketsu`、`mystery`、`scale-ladder`、`experiment`），注明取舍原因。
 6. **对标边界（`benchmark` / `avoid`）**：学构图/节奏逻辑，禁复刻具体角色或暗底霓虹风。
 7. **逐镜理由与招牌镜（`shots` / `signature_shot`）**：景别（`全`/`中`/`近`/`特写`）与运镜（`establish`/`push-in`/`pull-back`/`pan-follow`/`reveal`/`micro-orbit`/`still`）须匹配；`signature_shot` 须有真实推近 ≥12% 或位移 ≥120px（手作 `validate-treatment.py` P0；`auto` 路线不点名 `page`，改为有并列/大主体的 `flow`/`compare`/`list`/`number`）。
 
@@ -61,4 +61,4 @@
 
 - 真品/档案/标本优先 `layout: "page"`（`plate` / `loupe`）；
 - 结构/数据/对比/代码用 `bars` / `flow` / `compare` / `code`；
-- 单一核心关系或锤子句用直书页 `type`（每行 ≤10 字、≤5 行、全片 ≤40%，不套框）。
+- 单一核心关系或锤子句用直书页 `type`（每行 ≤ `CAP_MAX_TEXT`（10 字，引文 ≤ `CAP_MAX_QUOTE`（24 字））、≤5 行、全片上限 `hybrid`/`component` `TYPEFACE_CEILING`（40%）/`freeform` `TYPEFACE_CEILING_FREEFORM`（55%），不套框）。

@@ -15,7 +15,7 @@ pitch-preserving `atempo` per chapter segment produced by
 (`audio/seg{N}-*.wav`), re-joins with the standard silence gap, re-normalizes
 loudness (`loudnorm=I=-16:TP=-1.5:LRA=11`, 48kHz stereo) and scales the flat
 word-timing stream onto the locked frame table. Chapter ratios outside
-0.5-2.0 are refused. Rebuild semantic captions afterwards because
+0.4-2.5 are refused. Rebuild semantic captions afterwards because
 intra-chapter word timing always changes with a new voice.
 """
 from __future__ import annotations

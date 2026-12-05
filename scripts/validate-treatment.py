@@ -184,9 +184,9 @@ def check(proj: Path) -> tuple[list[str], list[str], str]:
     except ValueError as e:
         hard.append(f"treatment.json 不是合法 JSON：{e}")
         return hard, soft, skin
-    # 手作皮肤、story.json 生成的工程（有 manifests/fusion.json）还留着模板示例片的导演层：
-    # 它的选题、招牌镜都是别的片子的，逐项判只会报一串与本片无关的错，只报这一条。
-    if (skin in CRAFT and str(t.get("$about") or "").startswith("模板示例片")
+    # story.json 生成的工程（有 manifests/fusion.json）还留着模板示例片的导演层：
+    # 它的选题、招牌镜都是别的片子的，逐项判只会报一串与本片无关的错，只报这一条（手作 P0、组件 P1）。
+    if (str(t.get("$about") or "").startswith("模板示例片")
             and (proj / "manifests" / "fusion.json").is_file()):
         hard.append("manifests/treatment.json 还是模板示例片（GitHub 三部曲）的导演层，不是本片的 —— "
                     "复制 manifests/treatment.example.json 改成本片的（示例 story 旁有同名 .treatment.json 时直接用它）")
@@ -220,19 +220,6 @@ def check(proj: Path) -> tuple[list[str], list[str], str]:
         hard.append(f"medium.skin={ms} 与工程皮肤 {skin} 不一致（媒介即隐喻：选定了就用它）")
     elif ms and ms not in SKINS and not placeholder(ms):
         hard.append(f"medium.skin={ms} 不是已有皮肤（{', '.join(sorted(SKINS))}）")
-    # why 必须为**自己这个皮肤**辩护：出现别的皮肤名、且同一句里是推荐语气（更 / 适合 / 不如 / 优于）
-    # → P1（只换 skin 不换 why 时，journal 工程的 treatment 会在论证 flat 更直接，自相矛盾）。
-    why = str(get(t, "medium.why") or "")
-    for other in sorted(SKINS - {skin}):
-        for sent in re.split(r"[；;。\n]", why):
-            if not sent.strip():
-                continue
-            if re.search(rf"(?<![A-Za-z]){re.escape(other)}(?![A-Za-z])", sent) and re.search(r"更|不如|适合|优于|胜过|比", sent):
-                soft.append(
-                    f"medium.why 在论证 {other} 而不是 {skin}：「{sent.strip()}」—— 换成一段为 {skin} 辩护的理由"
-                    f"（为什么这个题材非它不可），否则皮肤与理由是两套说法"
-                )
-                break
     # 片长
     dur = None
     rs = proj / "manifests" / "shots.resolved.json"

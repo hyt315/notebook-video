@@ -6,6 +6,24 @@ Format follows Keep a Changelog: one section per release, one line per change. T
 更早的完整记录（1.0.0 – 3.5.4，中英双写的长条目）已归档到仓库内的 `docs/history/CHANGELOG-legacy.md`（只在仓库里，不进发布包）。
 The full earlier history (1.0.0 – 3.5.4) is archived in the repository at `docs/history/CHANGELOG-legacy.md` (repository only, not shipped).
 
+## [3.10.0] - 2026-12-05
+
+### Added
+- `scripts/skill_text_policy.py`：统一 `validate-skill-consistency.py` 与 `package-skill.py` 的过程词与内部版本号规则，消除重复定义。 / Shared process-word and internal-version policy module `scripts/skill_text_policy.py` used by both `validate-skill-consistency.py` and `package-skill.py`.
+- `tests/test_upgrade_fixes.py`：覆盖排版几何（`code`/`bars`/`quiz`）、复合单位白名单、锤子句上限、AI 发布声明、门禁精简与五皮肤视觉契约。 / Added `tests/test_upgrade_fixes.py` covering layout geometry (`code`/`bars`/`quiz`), compound units, hammer limit, AI publish disclosure, gate cleanup, and 5-skin visual contracts.
+- `src/contract.json` 新增 `CPS_MIN`（1.0）、`CPS_MAX`（9.0）与 `CODE_TITLE_MAX_PX`（40）；`auto.tsx` 为柱状图新增共享 X 轴基线与水平参考线（`BarsBackdrop`），`KineticNumber` 新增 `bar` / `numShadow` 选项与 `REDUCED_MOTION` 兼容。 / Added `CPS_MIN`, `CPS_MAX`, and `CODE_TITLE_MAX_PX` to `src/contract.json`; added shared chart axis/gridlines (`BarsBackdrop`) in `auto.tsx` and optional `bar` / `numShadow` + `REDUCED_MOTION` support in `KineticNumber`.
+
+### Changed
+- 五套皮肤在 `auto.tsx` 形成各自独立的视觉表现语言：`flat` 语义同色偏移影与演播室代码框；`cel` 完整四边 `4px` 粗墨框、网点角标、黄底黑框漫画标签与焦点柱斜线网纹；`journal` 纸纤维叠层、水彩晕染与手绘笔触/弧线箭头；`papercut` 严格 `0px` 裁切直角、纯净红双线阴刻框、菱形角标与方印编号；`archive` `2px` 冷静方角、四角裁切对位线、刻度标尺与秒表计时盘。 / Distinct per-skin visual languages across all `auto.tsx` layouts (`flat`, `cel`, `journal`, `papercut`, `archive`), replacing generic shared card/code/chart/quiz chrome.
+- `codebox` / `codeline` 启用 Shiki 关键字加粗与注释斜体，焦点行改为整行聚光底带 + 左侧强调竖条；`define` 术语卡独立底色分层，`compare` 数值支持滚动计数与居中短距方向徽标，`quiz` 升级字母徽章与右对齐判定胶囊，`TipView` 启用 `t.below` 方向指向角。 / Enabled Shiki bold/italic tokens with full-row active-line spotlight in code blocks; differentiated `define` term cards, animated `compare` metrics with centered short arrow badges, upgraded `quiz` pills/timer dial, and wired directional `TipView` pointers.
+- `SKILL.md` 触发描述精简为单行高信号触发词与反例列表；`references/` 补全 `role`、`recallOf`/`variantOf`、`type` 行 `reveal`、`catalogue`、`think` 与 `#predict-reveal` 引擎字段说明，并统一 `CPS_MIN`/`CPS_MAX`、`CAP_MAX_*`、`TYPEFACE_CEILING`、`DEFAULT_MIN_PER_SKIN` 与 `pageflip` 转场枚举单源。 / Tightened `SKILL.md` trigger description, documented previously unlisted engine fields in `references/`, and unified cross-script constants (`CPS_MIN`/`CPS_MAX`, `CAP_MAX_*`, `TYPEFACE_CEILING`, `DEFAULT_MIN_PER_SKIN`, `pageflip`).
+- `validate-skill-consistency.py`、`package-skill.py`、`selftest.py` 与 `security-audit.py` 改用目录剪枝遍历，并清理 `validate-composition`、`validate-caption-sync`、`validate-treatment`、`validate-facts`、`gates_compose` 与 `negative-gate-check` 中的重复或误报项。 / Switched tree walks to pruned `os.walk` and removed duplicate/false-positive checks across build-time validators and self-tests.
+
+### Fixed
+- 修复 `auto.tsx` `paperCard` 中 `borderTop: undefined` 覆盖清空 `cel`/手作卡片上边框、`flow` 节点裁切 `<Tape>`、`KineticNumber` 下方双红线重叠，以及 `story_layout.py` `lay_page` 在 `page: "ink"` 缺 `big` 时静默丢弃 `title` 导致首镜左半屏空白的问题。 / Fixed `paperCard` `borderTop: undefined` wiping top borders, handmade `flow` `<Tape>` clipping, duplicate underlines under `KineticNumber`, and `lay_page` dropping `title` on `page: "ink"` shots.
+- 修复 `lay_bars`（68px 读数顶撞标题/压柱）、`lay_code`（68px 标题压首行代码）、`lay_quiz`（4 选项越出内容带与计时圆字号过大）排版溢出，以及 `clean_unit` 对 `MB/s` 等复合速率单位静默截断的问题。 / Fixed layout overflows in `lay_bars`, `lay_code`, and `lay_quiz`, added compound rate units (`MB/s`, `GB/s`, `km/h`, etc.) to `UNIT_TOKENS`, and made unknown slash units fail cleanly instead of truncating.
+- 修复 `notebook-video.mjs` `writePublishNotes()` 对未用 AI 背景的片子误报模板中 6 张 AI 图片的问题（改为按工程实际使用的背景/资产/素材统计）；修复 `tests/test_first_run.py` 在本机已有共享字体缓存时未隔离 `NOTEBOOK_VIDEO_CACHE_DIR` 的缺陷。 / Fixed false-positive AI image disclosure in `writePublishNotes()` by reporting only actually used assets, and isolated `NOTEBOOK_VIDEO_CACHE_DIR` in `tests/test_first_run.py`.
+
 ## [3.9.1] - 2026-12-04
 
 ### Fixed

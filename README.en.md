@@ -4,7 +4,7 @@
 
 **Turn one idea into a 16:9 Chinese teaching video: a notebook page carries the real thing, components do the explaining, line drawings are optional — with an engine-level virtual camera that follows the narration, one command to render, and objective gates that fix what they can.**
 
-[![Release](https://img.shields.io/github/v/release/hyt315/notebook-video?sort=semver)](https://github.com/hyt315/notebook-video/releases)
+[![Release](https://img.shields.io/badge/release-v3.10.0-0969da)](https://github.com/hyt315/notebook-video/releases/tag/v3.10.0)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555)](references/technique.md#cross-platform-compatibility)
 [![Themes](https://img.shields.io/badge/themes-flat%20%7C%20cel%20%7C%20journal%20%7C%20papercut%20%7C%20archive-ff7a59)](references/themes/system.md)
@@ -53,7 +53,7 @@ One canvas only: **16:9** (`2560×1440` delivery by default via `make-video --sc
 | --- | --- |
 | **Look at 30 seconds first** | `notebook-video preview <project>` renders one window (first 30 s, half resolution by default) plus a contact sheet and a loudness readout; `--shot=S6` narrows it to a single shot. Checking a revision no longer costs a full render. Timing varies a lot by machine, and the first run adds bundling time |
 | **No shot left unchecked** | `notebook-video sweep <project>` grabs one settled frame per shot and tiles them into `renders/sweep-sheet.jpg` — eight shots in about 60 s, judged by the same empty-space thresholds the render uses. `preview` only covers the opening; on a longer film the tail silently escapes, and this closes that gap |
-| **A delivery is not just an mp4** | A finished render also writes `renders/captions.srt` (the same line breaks burned into the film, not a re-recognition) and `renders/poster.jpg` (a settled frame of `treatment.signature_shot`, with captions suppressed). Standalone: `poster` / `export-srt` / `deliver` |
+| **A delivery is not just an mp4** | A finished render also writes `renders/captions.srt` (the same line breaks burned into the film, not a re-recognition), `renders/poster.jpg` (a settled frame of `treatment.signature_shot`, with captions suppressed), and `renders/publish.md` (an AI disclosure report grounded in actually used assets). Standalone: `poster` / `export-srt` / `deliver` |
 | **Compare two cuts** | `eval-project old/ new/` turns a film into comparable numbers (shot-length spread, variety of skeletons / media / transitions / camera intents, camera coverage, caption density, empty-space readings) and prints the delta. No score: thresholds live in the gates, in one place only |
 | **Page + components** | Two kinds of shots alternate: a notebook page carrying the real thing (archival plate, magnifier, handwriting, seal) and components doing the explaining. Line drawings are optional specimen figures (`content.figure`, ≤19 % of drawing width); `validate-fusion` checks the page-plus-component mix |
 | **Component scenes** | 4 skeletons (Stage / Split / Zoom / Corridor) and a component library (`ConsoleWindow`, `DiffView`, `HighlightCode`, `StatRow`, `Funnel`, `ProgressRing`, `KineticNumber`, `StampSeal`, `VerdictBar`, …), all coloured from theme tokens |
@@ -66,13 +66,13 @@ One canvas only: **16:9** (`2560×1440` delivery by default via `make-video --sc
 | **Gates & auto-fix** | Hard gates cover objective problems only (clipped framing, a computed font floor (`validate-typography` reads the layout: every readable text ≥64 design px, no OCR needed), contrast ≥4.5:1, ≤16-character caption lines, ≤9.0 weighted chars/s (`CPS_MAX`) reading-speed cap (timing estimate `READ_CPS` = 4.5), overlay budget ≤5% / >30%, frame pacing / A-V offset / exposure / frozen frames, A/V sync, SFX levels) and auto-fix what they can; subjective rules only advise |
 | **Deterministic** | Every animation is a pure function of the frame (no `Math.random`, CSS animation or timers); no runtime image-generation model, no online API required |
 
-## Recent changes ([v3.9.0](https://github.com/hyt315/notebook-video/releases/tag/v3.9.0))
+## Recent changes ([v3.10.0](https://github.com/hyt315/notebook-video/releases/tag/v3.10.0))
 
-- **A typography gate that always runs**: new `validate-typography.py` computes font sizes from the render layout and blocks any readable text (captions, chapter badges, main card copy) under 64 design px (12 CSS px on a phone). No dependencies, no OCR, never SKIPPED; wired into `make-video`.
-- **Five skins redrawn**: `archive` becomes a cool backlit archive light table, `flat` moves to sky-blue / cream surfaces with pure-white cards, and the `journal` and `papercut` main backgrounds are redrawn so each skin is recognisable from a single frame; the background library is about 590 KB smaller; `papercut` caption ink deepened to `#6e0c10` (≥7:1).
-- **Less template feel on the auto route**: a two-column card grid for `list` (`grid`), narrative-aware `whip` / `slide` / `zoom` / `fade` transitions on component skins, rewritten examples, and two new runnable recipes (`archive-first-msg`, `papercut-symmetry`).
-- **Audio and still-segment rules**: true-peak target tightened to `-2.0 dBTP` (mastered at `-2.6`, gate ceiling `-1.8`); `tts.py` normalises narration before mixing; the closing hold now uses the same rule as `freezedetect`, while mid-film stills are still judged at 2.5 s.
-- **Tooling fixes**: relative `--render` paths resolve against the project; an existing project also picks up an example's own treatment; VP8/VP8L WebP sizes in `validate-media`, 1080p bounds in `coords-lint`, and an optional `--audio` duration check in `validate-caption-sync`.
+- **Distinct visual languages across all 5 themes**: `auto.tsx` now gives `flat` (tone-matched offset shadows + studio IDE code chrome), `cel` (4-sided 4 px ink frames, Ben-Day halftones, yellow comic badges, diagonal-hatched focus bars), `journal` (paper-fibre texture, watercolour washes, hand-drawn brush rules & arcs), `papercut` (razor 0 px corners, clean crimson double-contour frames, diamond corners & seal badges), and `archive` (calm 2 px corners, registration ticks, calibrated gauge scale & stopwatch dial) unmistakable identities, while fixing lost card top borders, clipped flow-node tape, and double `KineticNumber` underlines.
+- **Refined chart, code, compare, and quiz presentation**: `codebox`/`codeline` apply Shiki bold/italic syntax styling with full-row spotlight bands; `bars` adds a shared baseline and faint horizontal gridlines; `define` term cards, animated `compare` counters + centered transition badges, aligned `quiz` letter pills/verdict tags, and directional `TipView` pointers all upgrade readability.
+- **Layout, hook-title, and compound-unit fixes**: `lay_bars`, `lay_code`, and `lay_quiz` dynamically scale to avoid overflows; `clean_unit` supports compound rate units (`MB/s`, `GB/s`, `km/h`, `帧/秒`, etc.) and rejects unrecognised slash units instead of truncating them; `lay_page` falls back to `content.title` on `page: "ink"` shots missing `big`.
+- **Accurate AI disclosure & test cache isolation**: `writePublishNotes()` now inspects active project theme/shots/assets so handmade and library-background films no longer misreport template AI backgrounds; `tests/test_first_run.py` isolates `NOTEBOOK_VIDEO_CACHE_DIR` for deterministic offline failure testing.
+- **Single-source constants, pruned validators & docs sync**: Moved `CPS_MIN`/`CPS_MAX` and `CODE_TITLE_MAX_PX` into `contract.json`, extracted shared `skill_text_policy.py` with pruned `os.walk` scans, removed duplicate/false-positive gate checks, tightened `SKILL.md` triggers, and documented unlisted engine fields.
 
 Per-release changes: [CHANGELOG.md](https://github.com/hyt315/notebook-video/blob/main/CHANGELOG.md).
 
@@ -188,13 +188,13 @@ Details: [references/media.md#commons-media](references/media.md#commons-media).
 
 ## Themes
 
-| Theme | Look | Select with |
+| Theme | Style & best-fit topics | Select with |
 | --- | --- | --- |
-| `flat` (default) | Sky / cream surfaces, rounded cards, soft hard shadows; calm modern edu illustration | `--style=flat` |
-| `cel` | Off-white comic paper, 3 px ink outlines, ink offset shadows, red / blue / yellow primaries | `--style=cel` |
-| `journal` | Naturalist's field journal: warm cotton paper, taped sheets, pen notes, watercolour washes, vermilion as the only accent | `--style=journal` |
-| `papercut` | Red window paper-cut: rice paper, red cut-outs with double contours, vermilion borderless subtitles | `--style=papercut` |
-| `archive` | Archive light table: real archival objects on a cool backlit surface, one signal colour, a loupe | `--style=archive` |
+| `flat` (default) | Sky / cream surfaces, rounded cards with tone-matched hard shadows, studio IDE code frames; ideal for product explainers, software engineering & tooling | `--style=flat` |
+| `cel` | Off-white comic paper, bold 4 px ink outlines & offset shadows, halftones, yellow tags, red/blue/yellow primaries; ideal for core mechanics & high-energy contrasts | `--style=cel` |
+| `journal` | Naturalist's field journal: cotton-fibre texture, washi tape, watercolour washes, hand-drawn brush strokes & vermilion accent; ideal for natural science, observations & lab notes | `--style=journal` |
+| `papercut` | Red window paper-cut: rice-paper fibre, crisp 0 px crimson double-contour reliefs, diamond corners, square seals & vermilion borderless subtitles; ideal for symmetry, error codes & geometric growth | `--style=papercut` |
+| `archive` | Archive light table: cool backlit plane, crisp registration ticks, calibrated precision rulers, stopwatch timer, one signal colour & a loupe; ideal for history, source provenance & primary records | `--style=archive` |
 
 All five themes use clean bottom-centred **70 design-px** (`93.3 px` @ 1440p) borderless text with a paper-tinted halo, keeping combined chrome + subtitle occlusion ≤ 5 %; craft skins also fetch Noto Serif SC Bold (~12 MB, sha256-checked) for hand-lettered display text and require a director
 treatment `manifests/treatment.json` ([references/director.md#director-method](references/director.md#director-method)); components in
@@ -206,8 +206,8 @@ Each theme includes 8–11 light-ground backgrounds rotated by `bgMode` (`film` 
 
 | Stage | Checks | Typical catches |
 | --- | --- | --- |
-| Build time (Python) | `resolve-shots`, `validate-composition`, `validate-shot-motion`, `validate-presentation`, `validate-caption-sync`, `validate-semantic-breaks`, `validate-elem-kinds`, `validate-treatment`, `validate-opening`, `validate-facts`, `validate-layering`, `validate-visual-plan`, `validate-fusion`, `validate-glyphs`, `validate-silence`, `validate-audio-levels`, `validate-backgrounds`, `validate-media` | Content too small, low contrast, captions >16 chars or too fast, overlay >5% / >30%, missing subject or unhandled element kind, under-moving signature shot, blank frame 0, conflicting source claims, non-silent pauses, SFX drift, unverified backgrounds or blurry media |
-| Render time (in the browser) | `OverlapGate`, `ClippingGate`, `CanvasBoundsGate`, `CardFitGate`, `CaptionFitGate`, `FillGate`, `SlotGuard`, `AssetGate` | Overlapping text, clipped graphics, content off-canvas, card/caption overflow, missing fonts or media |
+| Build time (Python) | `resolve-shots`, `validate-composition`, `validate-shot-motion`, `validate-presentation`, `validate-typography`, `validate-caption-sync`, `validate-semantic-breaks`, `validate-elem-kinds`, `validate-treatment`, `validate-opening`, `validate-facts`, `validate-layering`, `validate-visual-plan`, `validate-fusion`, `validate-glyphs`, `validate-silence`, `validate-audio-levels`, `validate-backgrounds`, `validate-media` | Content too small, low contrast, captions >16 chars or too fast, overlay >5% / >30%, missing subject or unhandled element kind, under-moving signature shot, blank frame 0, conflicting source claims, non-silent pauses, SFX drift, unverified backgrounds or blurry media |
+| Render time (in the browser) | `OverlapGate`, `ClippingGate`, `CanvasBoundsGate`, `CardFitGate`, `CaptionFitGate`, `FillGate`, `SlotGuard`, `MascotGate`, `AssetGate` | Overlapping text, clipped graphics, content off-canvas, card/caption/mascot overlap or overflow, missing fonts or media |
 | Final film | `validate-video`, `validate-motion-gaps`, `validate-opening`, `validate-silence`, `validate-ocr` | Wrong size/codec/bt709 tags, CFR stutter, A/V offset, dark/blown-out exposure, frozen frames, blank frame 0, noise floor |
 | Skill self-checks | `validate-skill-consistency`, `selftest`, `negative-gate-check`, `dev/check-examples`, `dev/check-test-collection`, `dev/purity-smoke` | Docs naming components that do not exist, broken links; every gate must block a deliberately broken input; positive examples must pass and negatives must be blocked; a test file collects nothing; continuous and single-frame renders differ |
 
@@ -244,7 +244,7 @@ notebook-video/
 - **Does it use an image-generation model?** No, the skill never calls image-generation models or fetches remote assets at runtime; pre-generated static backgrounds are tracked with license and SHA-256 in `manifests/backgrounds.json`. Scenes are drawn by components; images come from the user, Wikimedia Commons / Openverse or other licensed sources, and screenshots / recordings cover real interfaces.
 - **Portrait or 4:3?** No. The only canvas is 16:9; the earlier 4:3 / 3:4 canvases, the `paper` / `sticker` skins and the `--classic` example project are gone, and older projects are not supported.
 - **My topic needs a one-off diagram.** Copy `src/custom/RequestLane.tsx`, write your component and register it in `src/custom/index.ts`.
-- **Does story.json look as good as hand-written scenes?** Close, but not identical: its layouts are drawn by `auto.tsx`. Start with story.json + a blueprint; switch to hand-written component scenes when you need shot-by-shot layout control.
+- **Does story.json look as good as hand-written scenes?** Close, though hand-written scenes offer more custom interactivity: `auto.tsx` now gives cards, code blocks, charts, KPIs, and quizzes tailored per-skin craft across all five themes. Start with `story.json` + a blueprint; switch to hand-written component scenes when you need bespoke shot-by-shot choreography.
 - **Is rendering slow?** Check `--stills` first (single browser session after one bundle). Full renders default to `2560×1440` (`--scale=0.75` gives `1920×1080`).
 - **Are demo videos included?** No. To keep the repository light, rendered demos are not committed; run `--stills` to see the look locally.
 

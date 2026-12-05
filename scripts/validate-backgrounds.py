@@ -34,6 +34,7 @@ from gate_report import emit  # noqa: E402  统一结果：设了 NV_GATE_JSON �
 
 SKINS = ("flat", "cel", "journal", "papercut", "archive")
 ROLES = ("main", "chapter", "quiet")
+DEFAULT_MIN_PER_SKIN = {"journal": 8, "papercut": 8, "archive": 8, "flat": 4, "cel": 4}
 # 皮肤墨色（= src/theme/<skin>.tsx 的 palette.ink；validate-skill-consistency 会核对两边一致）
 INK = {"flat": "#1c2024", "cel": "#111111", "journal": "#2b2420", "papercut": "#2a1a14", "archive": "#1d2328"}
 # 实际字幕墨色（仅覆盖与 palette.ink 不同的皮肤，validate-skill-consistency 同步核对）

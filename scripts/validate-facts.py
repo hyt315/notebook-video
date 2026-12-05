@@ -204,7 +204,7 @@ def main(argv: list[str]) -> int:
         return 2
 
     p0, p1 = check_facts(story)
-    p1 += absolute_terms(story)
+    absolutes = absolute_terms(story)
     review = review_list(story)
     def show_review():
         if not a.review:
@@ -214,9 +214,13 @@ def main(argv: list[str]) -> int:
             print(f"  {r['shot']}.{r['field']}: {r['text'][:50]}  数字: {' / '.join(r['numbers'][:5])}")
         if not review:
             print("  （没有）")
+        if absolutes:
+            print(f"\n绝对化说法审读（{len(absolutes)} 条 —— 机器判不了对错，建议换成具体数字或挂 fact 来源）：")
+            for ab in absolutes:
+                print(f"  {ab['id']}: {ab['issue']}")
 
     return finish("validate-facts", p0, p1, "story.json",
-                  payload={"p0": p0, "p1": p1, "review": review} if a.json else None,
+                  payload={"p0": p0, "p1": p1, "review": review, "absolutes": absolutes} if a.json else None,
                   header="validate-facts · 内容事实质量的标注与审读（主要事实找不到出处须停下问用户；次要事实缺标注记 P1）\n"
                          "  这条只保证标注合法，不保证事实正确 —— 事实对错要人工审读。",
                   extra=show_review, suffix="（P1 不拦出片；P0 是标注自己说不通）")

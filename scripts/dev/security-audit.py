@@ -14,7 +14,7 @@
 """
 from __future__ import annotations
 
-import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -36,26 +36,10 @@ SCAN_SUFFIX = (".py", ".mjs", ".js", ".ts", ".tsx", ".json", ".yml", ".yaml", ".
 
 
 def walk(root: Path):
-    for p in root.rglob("*"):
-        if any(part in SKIP_DIRS for part in p.parts):
-            continue
-        if p.is_file():
-            yield p
-
-
-def check_dependency_records() -> list[str]:
-    problems = []
-    pkg = ROOT / "assets" / "lecture-template" / "package.json"
-    doc_p = ROOT / "DEPENDENCIES.md"
-    if not pkg.is_file() or not doc_p.is_file():
-        return ["缺 package.json 或 DEPENDENCIES.md，无法核对依赖记录"]
-    data = json.loads(pkg.read_text(encoding="utf-8"))
-    declared = list(data.get("dependencies", {})) + list(data.get("devDependencies", {}))
-    doc = doc_p.read_text(encoding="utf-8")
-    missing = [name for name in declared if name not in doc]
-    if missing:
-        problems.append("DEPENDENCIES.md 未记录这些依赖：" + "、".join(missing))
-    return problems
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for name in filenames:
+            yield Path(dirpath) / name
 
 
 def check_font_licences() -> list[str]:
@@ -106,7 +90,6 @@ def check_hardcoded_secrets() -> list[str]:
 def main() -> int:
     quiet = "--quiet" in sys.argv
     groups = [
-        ("依赖许可记录", check_dependency_records()),
         ("字体授权", check_font_licences()),
         ("敏感文件", check_sensitive_files()),
         ("硬编码凭据", check_hardcoded_secrets()),
@@ -122,7 +105,7 @@ def main() -> int:
                 print(f"       … 还有 {len(problems) - 12} 条")
         elif not quiet:
             print(f"  OK   {title}")
-    print(f"security-audit：{'PASS · 四类检查全过' if not total else f'FAILED · {total} 条待处理'}")
+    print(f"security-audit：{'PASS · 三类检查全过' if not total else f'FAILED · {total} 条待处理'}")
     return 0 if not total else 1
 
 

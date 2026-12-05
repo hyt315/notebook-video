@@ -112,5 +112,5 @@ python scripts/commons-search.py credits <工程>
 ## 6. 皮肤背景库契约
 
 - 背景登记于 `assets/lecture-template/manifests/backgrounds.json`，每套含锁定 3 张（`main`/`chapter`/`quiet`）及轮换图库（手作 ≥8 张，`flat`/`cel` ≥4 张）。
-- `scripts/validate-backgrounds.py` P0 拦截：许可非法、CC BY 缺署名、相对亮度 `< 0.55`、字幕区对比度 `< 4.5:1`、`sha256` 不符。
+- `scripts/validate-backgrounds.py` P0 拦截：许可非法、CC BY 缺署名、相对亮度 `< 0.55`、字幕区平均对比度 `< 7:1` 或最暗 5% `< 4.5:1`、`sha256` 不符。
 - `bgMode`：手作默认 `chapter`、组件默认 `shot`、全局可选 `film`；`resolve-shots.py` 自动轮换避免相邻重复。

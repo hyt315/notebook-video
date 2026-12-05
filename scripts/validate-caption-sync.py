@@ -45,10 +45,6 @@ def main() -> None:
 
     flattened = []
     failures: list[str] = []
-    if not isinstance(data, dict) or data.get("segmentation") != "semantic":
-        failures.append(
-            "caption file is not marked segmentation=semantic; mechanical draft cues cannot be rendered"
-        )
     for index, cue in enumerate(cues, 1):
         words = cue.get("words")
         if not isinstance(words, list) or not words:

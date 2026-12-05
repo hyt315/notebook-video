@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_text_policy import (  # noqa: E402
+    DOC_ONLY_PROCESS_WORDS,
+    INTERNAL_VERSION,
+    PROCESS_WORDS,
+    VERSION_OK_NEAR,
+    process_word_hits,
+)
 
 # 默认根目录 = 本脚本所在技能的根；`--root DIR` 可指向一份夹具副本
 # （负向抽查要能"喂一份写坏了的技能"，见 scripts/negative-gate-check.py 的 P 用例）。
@@ -33,6 +43,14 @@ TEXT_SUFFIXES = {'.md', '.py', '.sh', '.cmd', '.mjs', '.json', '.yaml', '.yml', 
 
 # 出厂皮肤（与 scripts/notebook-video.mjs 的 THEME_IDS 一致）。
 THEME_IDS = ('flat', 'cel', 'journal', 'papercut', 'archive')
+
+
+def iter_skill_files(root: Path):
+    """遍历技能目录内的所有文件，进入 IGNORED_PARTS 前先剪枝。"""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_PARTS)
+        for name in sorted(filenames):
+            yield Path(dirpath) / name
 
 
 def reusable_file(path: Path) -> bool:
@@ -188,6 +206,7 @@ def check_doc_identifiers() -> list[str]:
 def check_enum_dual_source() -> list[str]:
     problems: list[str] = []
     vc = (SKILL / 'scripts' / 'validate-composition.py').read_text(encoding='utf-8', errors='ignore')
+    rs = (SKILL / 'scripts' / 'resolve-shots.py').read_text(encoding='utf-8', errors='ignore')
     for name, ts_rel in (('TRANSITIONS', 'assets/lecture-template/src/insert.tsx'),
                          ('SKELETONS', 'assets/lecture-template/src/skeletons.tsx')):
         ts = (SKILL / ts_rel).read_text(encoding='utf-8', errors='ignore')
@@ -200,6 +219,14 @@ def check_enum_dual_source() -> list[str]:
         py_set = set(re.findall(r'"([^"]+)"', m_py.group(1)))
         if ts_set != py_set:
             problems.append(f"{name} set drift: {ts_rel} {sorted(ts_set)} vs scripts/validate-composition.py {sorted(py_set)}")
+        if name == 'TRANSITIONS':
+            m_rs = re.search(r'^TRANSITIONS = \(([^)]*)\)', rs, re.M)
+            if not m_rs:
+                problems.append("enum dual-source parse failed: TRANSITIONS in scripts/resolve-shots.py")
+            else:
+                rs_set = set(re.findall(r'"([^"]+)"', m_rs.group(1)))
+                if rs_set != ts_set:
+                    problems.append(f"TRANSITIONS set drift: {ts_rel} {sorted(ts_set)} vs scripts/resolve-shots.py {sorted(rs_set)}")
     return problems
 
 
@@ -278,38 +305,31 @@ def check_skill_description() -> list[str]:
     return problems
 
 
-# ---------------------------------------------------------------------------
-# 过程词 / 内部版本号守护
-# 面向使用者与 agent 的随包文档只写"现在怎么做"，不写版本史、测试记录、评审分数或事故复述。
-# ---------------------------------------------------------------------------
-PROCESS_WORDS = (
-    '踩过', '事故', '上一版', '那一轮', '复核第二轮', '回归夹具', '病灶', '止血',
-    r'均分\s*\d', r'没过\s*\d+\s*分', r'P[012]-\d+', r'(?:提交|commit) [0-9a-f]{7}\b',
-)
-DOC_ONLY_PROCESS_WORDS = ('实测',)
-INTERNAL_VERSION = (r'(?<![\w@./\-])v?[1-3]\.\d+\.(?:\d+|x)(?![\w.])',   # 3.6.0 / v3.1.1 / 3.1.x
-                    r'(?<![\w@./\-])v[1-3]\.\d+(?![\w.])')                 # v3.7 / v2.10
-VERSION_OK_NEAR = ('perfect-freehand', 'opentype.js', 'shaders@', 'SC 1.4.3', 'OFL-1.1', 'CC BY', 'Apache-2.0', 'GPL-3.0')
-_PROCESS_RE = re.compile('|'.join(PROCESS_WORDS))
-_DOC_PROCESS_RE = re.compile('|'.join(DOC_ONLY_PROCESS_WORDS))
-_VERSION_RE = re.compile('|'.join(INTERNAL_VERSION))
-
-
-def process_word_hits(text: str, *, include_doc_words: bool = False) -> list[str]:
-    """返回 `行号: 片段` 列表；空列表 = 干净。"""
-    hits = []
-    for n, line in enumerate(text.splitlines(), 1):
-        m = _PROCESS_RE.search(line)
-        if m:
-            hits.append(f'{n}: 过程词「{m.group(0)}」')
-        if include_doc_words:
-            dm = _DOC_PROCESS_RE.search(line)
-            if dm:
-                hits.append(f'{n}: 过程词「{dm.group(0)}」')
-        for v in _VERSION_RE.finditer(line):
-            if not any(ok in line for ok in VERSION_OK_NEAR):
-                hits.append(f'{n}: 内部版本号「{v.group(0).strip()}」')
-    return hits
+def check_readme_release_link() -> list[str]:
+    """核对 README 与 CHANGELOG 版本引用与 manifest.json 单源一致。"""
+    mpath = SKILL / 'manifest.json'
+    if not mpath.is_file():
+        return []
+    try:
+        ver = str(json.loads(mpath.read_text(encoding='utf-8')).get('version') or '').strip()
+    except Exception as exc:
+        return [f'manifest.json parse failed: {exc}']
+    if not ver:
+        return []
+    problems: list[str] = []
+    for name in ('README.md', 'README.en.md'):
+        p = SKILL / name
+        if not p.is_file():
+            continue
+        m = re.search(r'releases/tag/v(\d+\.\d+\.\d+)', p.read_text(encoding='utf-8', errors='ignore'))
+        if m and m.group(1) != ver:
+            problems.append(f"release link drift: {name}: v{m.group(1)} != manifest {ver}")
+    cl = SKILL / 'CHANGELOG.md'
+    if cl.is_file():
+        m = re.search(r'^## \[(\d+\.\d+\.\d+)\]', cl.read_text(encoding='utf-8', errors='ignore'), re.M)
+        if m and m.group(1) != ver:
+            problems.append(f"changelog version drift: CHANGELOG.md: [{m.group(1)}] != manifest {ver}")
+    return problems
 
 
 def check_process_words() -> list[str]:
@@ -347,7 +367,7 @@ def check_contract_numeric_consistency() -> list[str]:
         k: float(v) for k, v in contract.items()
         if isinstance(v, (int, float)) and not isinstance(v, bool)
     }
-    # 脚本里的模块级数值常量（如 CPS_MAX = 9.0）同样会被文档以 `NAME`（值）引用；
+    # 脚本里的模块级数值常量（如 CAP_MAX_TEXT = 10）同样会被文档以 `NAME`（值）引用；
     # 同名常量在不同脚本里取值不同时无法判定真源，跳过。
     script_consts: dict[str, set[float]] = {}
     const_re = re.compile(r'^([A-Z][A-Z0-9_]{2,})\s*=\s*(-?\d+(?:\.\d+)?)\s*(?:#.*)?$')
@@ -364,9 +384,9 @@ def check_contract_numeric_consistency() -> list[str]:
     if not scalars:
         return []
     key_alt = '|'.join(sorted(scalars, key=len, reverse=True))
-    # 匹配 `KEY` = 1.35 / `KEY`（4.5） / `KEY`: 16 / `KEY` 为 22 等紧邻数值写法
+    # 匹配 `KEY` = 1.35 / `KEY`（4.5） / `KEY`: 16 / `KEY`（40%） 等紧邻数值写法
     pat = re.compile(
-        rf'`({key_alt})`\s*(?:=|==|:|：|为|约|≤|>=|<=|\(|（)\s*(\d+(?:\.\d+)?)',
+        rf'`({key_alt})`\s*(?:=|==|:|：|为|约|≤|>=|<=|\(|（)\s*(\d+(?:\.\d+)?)(%)?',
     )
     problems: list[str] = []
     docs = [SKILL / 'SKILL.md', SKILL / 'README.md', SKILL / 'README.en.md']
@@ -376,14 +396,14 @@ def check_contract_numeric_consistency() -> list[str]:
             continue
         for lineno, line in enumerate(doc.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
             for m in pat.finditer(line):
-                key, raw = m.group(1), m.group(2)
+                key, raw, pct = m.group(1), m.group(2), m.group(3)
                 expected = scalars[key]
-                actual = float(raw)
+                actual = float(raw) / 100.0 if pct else float(raw)
                 if abs(actual - expected) > 1e-6:
                     exp_s = str(int(expected)) if expected.is_integer() else str(expected)
                     problems.append(
                         f"contract numeric drift: {doc.relative_to(SKILL)}:{lineno} "
-                        f"`{key}`={raw} != {origin[key]} {exp_s}"
+                        f"`{key}`={raw}{pct or ''} != {origin[key]} {exp_s}"
                     )
     return problems
 
@@ -532,8 +552,8 @@ def check_linework_geometry() -> list[str]:
 def main() -> None:
     problems: list[str] = []
     text_files = [
-        p for p in SKILL.rglob('*')
-        if reusable_file(p) and p.suffix.lower() in TEXT_SUFFIXES and not p.name.startswith('validate-')
+        p for p in iter_skill_files(SKILL)
+        if p.suffix.lower() in TEXT_SUFFIXES and not p.name.startswith('validate-')
     ]
     joined = '\n'.join(p.read_text(encoding='utf-8', errors='ignore') for p in text_files)
     # 「旧渲染器残留」检查只针对运行时代码与文档；开发期工具目录 scripts/dev/（若存在）
@@ -575,10 +595,23 @@ def main() -> None:
         except Exception:
             return True
 
-    for generated_dir in ('node_modules', '.tools', '.cache', 'renders', '.remotion'):
-        leaked = [path for path in SKILL.rglob(generated_dir) if path.is_dir() and shipped(path)]
-        if leaked:
-            problems.append(f"generated dependency/cache directory leaked into source: {leaked[0].relative_to(SKILL)}")
+    generated_dirs = ('node_modules', '.tools', '.cache', 'renders', '.remotion')
+    generated_set = set(generated_dirs)
+    leaked_by_name: dict[str, Path] = {}
+    for dirpath, dirnames, _filenames in os.walk(SKILL):
+        dirnames[:] = sorted(d for d in dirnames if d != '.git')
+        kept = []
+        for d in dirnames:
+            if d in generated_set:
+                p = Path(dirpath) / d
+                if d not in leaked_by_name and shipped(p):
+                    leaked_by_name[d] = p
+            else:
+                kept.append(d)
+        dirnames[:] = kept
+    for generated_dir in generated_dirs:
+        if generated_dir in leaked_by_name:
+            problems.append(f"generated dependency/cache directory leaked into source: {leaked_by_name[generated_dir].relative_to(SKILL)}")
 
     required_cross_platform = (
         SKILL / 'scripts' / 'notebook-video.mjs',
@@ -626,7 +659,15 @@ def main() -> None:
             problems.append('missing background library manifest: assets/lecture-template/manifests/backgrounds.json')
         else:
             entries = json.loads(bg_lib.read_text(encoding='utf-8')).get('backgrounds', [])
-            need = {'journal': 8, 'papercut': 8, 'archive': 8, 'flat': 4, 'cel': 4}
+            try:
+                sys.path.insert(0, str(SKILL / 'scripts'))
+                import importlib.util as _ilu
+                _vb_spec = _ilu.spec_from_file_location('vb_quota', SKILL / 'scripts' / 'validate-backgrounds.py')
+                _vb_mod = _ilu.module_from_spec(_vb_spec)
+                _vb_spec.loader.exec_module(_vb_mod)
+                need = dict(_vb_mod.DEFAULT_MIN_PER_SKIN)
+            except Exception:
+                need = {'journal': 8, 'papercut': 8, 'archive': 8, 'flat': 4, 'cel': 4}
             for skin, n in need.items():
                 have = sum(1 for e in entries if e.get('skin') == skin and not e.get('legacy'))
                 if have < n:
@@ -694,8 +735,8 @@ def main() -> None:
 
     repo_only_docs = {'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', 'MAINTAINING.md'}
     has_git = (SKILL / '.git').exists()
-    for p in SKILL.rglob('*.md'):
-        if not reusable_file(p):
+    for p in iter_skill_files(SKILL):
+        if p.suffix.lower() != '.md':
             continue
         if p.relative_to(SKILL).parts[:2] == ('docs', 'history'):
             continue                      # 归档的历史记录：链接按当时的目录结构写，不再维护
@@ -712,6 +753,7 @@ def main() -> None:
 
     problems.extend(check_doc_identifiers())
     problems.extend(check_skill_description())
+    problems.extend(check_readme_release_link())
     problems.extend(check_process_words())
     problems.extend(check_enum_dual_source())
     problems.extend(check_canvas_mode_dual_source())

@@ -1,9 +1,9 @@
 {
   "name": "notebook-video",
-  "version": "3.9.1",
+  "version": "3.10.0",
   "owner": "hyt315",
   "license": "Apache-2.0",
-  "updated_at": "2026-12-04",
+  "updated_at": "2026-12-05",
   "status": "active",
   "maturity_tier": "production"
 }

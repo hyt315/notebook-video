@@ -354,26 +354,31 @@ export const KineticNumber: React.FC<{
   align?: 'left' | 'center' | 'right'; style?: React.CSSProperties;
   /** 草稿纸：不弹簧放大、不滚动计数，直接写出终值；出现方式交给外层 */
   draft?: boolean;
-}> = ({f, at, to, from = 0, dur = 30, decimals = 0, prefix = '', suffix = '', size = 200, color = '#f08a24', ink, label, labelSize, align = 'left', style, draft = false}) => {
+  /** 是否绘制内置底线（外层自定义主题刻度条时传 false） */
+  bar?: boolean;
+  /** 数字额外文字阴影（如漫画硬偏移投影） */
+  numShadow?: string;
+}> = ({f, at, to, from = 0, dur = 30, decimals = 0, prefix = '', suffix = '', size = 200, color = '#f08a24', ink, label, labelSize, align = 'left', style, draft = false, bar: showBar = true, numShadow}) => {
+  const isDraft = draft || REDUCED_MOTION;
   const enter = spring({frame: f - at, fps: 30, config: {damping: 13, stiffness: 160, mass: 0.7, overshootClamping: true}});
-  const o = draft ? 1 : interpolate(f, [at, at + 6], [0, 1], clamp);
+  const o = isDraft ? (f >= at ? 1 : 0) : interpolate(f, [at, at + 6], [0, 1], clamp);
   const land = at + dur;
-  const sc = draft ? 1 : 0.55 + 0.45 * enter;
-  const bar = interpolate(f, [land - 2, land + 12], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+  const sc = isDraft ? 1 : 0.55 + 0.45 * enter;
+  const barP = isDraft ? (f >= at ? 1 : 0) : interpolate(f, [land - 2, land + 12], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
   const origin = align === 'center' ? '50% 70%' : align === 'right' ? '100% 70%' : '0% 70%';
   return (
     <div style={{display: 'inline-flex', flexDirection: 'column', alignItems: align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start', opacity: o, ...style}}>
       <div style={{position: 'relative', transform: `scale(${sc.toFixed(4)})`, transformOrigin: origin, lineHeight: 0.92, whiteSpace: 'nowrap'}}>
-        <span style={{fontFamily: 'Clash,Space,Kai', fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', letterSpacing: -size * 0.02}}>
-          {prefix}{countUp(draft ? at + dur : f, at, to, {from, dur, decimals})}
+        <span style={{fontFamily: 'Clash,Space,Kai', fontWeight: 700, fontSize: size, color, fontVariantNumeric: 'tabular-nums', letterSpacing: -size * 0.02, textShadow: numShadow}}>
+          {prefix}{countUp(isDraft ? at + dur : f, at, to, {from, dur, decimals})}
         </span>
         {/* 单位：字号必须与 compose 预留宽度一致（那边按 0.42 算 nw），
             用 0.5 会实际比预留宽 → 单位压到数字最后一位上（1.852“公里”就是这么叠的）。
             间距 0.10：0.04 时「2」和「公」几乎贴在一起，读起来像一个数。 */}
         {suffix && <span style={{fontFamily: 'Clash,Space,Kai', fontWeight: 700, fontSize: size * 0.42, color, marginLeft: size * 0.10, letterSpacing: 0}}>{suffix}</span>}
-        <div style={{position: 'absolute', left: 0, bottom: -size * 0.06, height: Math.max(6, size * 0.045), width: `${(bar * 100).toFixed(2)}%`, background: color, borderRadius: 99, opacity: 0.85}} />
+        {showBar && <div style={{position: 'absolute', left: 0, bottom: -size * 0.06, height: Math.max(6, size * 0.045), width: `${(barP * 100).toFixed(2)}%`, background: color, borderRadius: 99, opacity: 0.85}} />}
       </div>
-      {label && <div style={{marginTop: size * 0.14, fontSize: labelSize ?? Math.max(30, size * 0.2), fontWeight: 700, color: ink ?? color, opacity: interpolate(f, [land - 6, land + 8], [0, 1], clamp)}}>{label}</div>}
+      {label && <div style={{marginTop: size * 0.14, fontSize: labelSize ?? Math.max(30, size * 0.2), fontWeight: 700, color: ink ?? color, opacity: isDraft ? (f >= at ? 1 : 0) : interpolate(f, [land - 6, land + 8], [0, 1], clamp)}}>{label}</div>}
     </div>
   );
 };

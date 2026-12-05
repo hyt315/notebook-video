@@ -30,6 +30,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from story_caption import MAX_CHARS  # noqa: E402  上限与生成端同源（contract.json）
+
 WHITESPACE = re.compile(r"\s+")
 
 # 断在收尾标点之后 = 合法（宽集合：省略号/破折号之后也算合法断点）。
@@ -188,7 +191,7 @@ def main() -> None:
                         help="directory holding node_modules (default: search up from the project)")
     parser.add_argument("--no-budoux", action="store_true",
                         help="skip phrase segmentation; only the mechanical half of the rule runs")
-    parser.add_argument("--max-chars", type=int, default=16,
+    parser.add_argument("--max-chars", type=int, default=MAX_CHARS,
                         help=" hard cap per subtitle line (characters after stripping the trailing "
                              "punctuation; ASCII counts 1). A longer approved line is split at the legal break "
                              "nearest its middle; if no legal break exists the tool fails. 0 = off")

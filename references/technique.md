@@ -17,6 +17,15 @@
 
 - **`story.json` 顶层关键字段**：`title`、`theme`（默认 `flat`）、`mode`（`hybrid`/`component`/`freeform`）、`subject_of_film`（纯软件/抽象结构可写 `"software"`/`"abstract"` 并配 `subject_why`）、`glossary`（大白话术语表）、`protect`（不劈开词组数组）、`transition`（整片默认；单镜可在 shot 上写 `transition` 覆盖）、`camera: "still"`（定机）。若 `my-story.json` 同目录存在同名 `my-story.treatment.json`，`make-video` 新建工程时自动带入 `manifests/treatment.json`。
 - **关键词联动**：台词 `{{词}}` 须匹配当镜元素文本或显式 `{{词|元素id}}`，念到时自动高亮与触发焦点/提示（可用 13 版式：`statement`/`define`/`number`/`bars`/`compare`/`code`/`flow`/`list`/`quiz`/`custom`/`media`/`page`/`type`）。
+- **容易漏掉的可写字段**（引擎均已支持，不写则按默认推断）：
+
+| 字段 | 写在哪 | 作用 |
+|---|---|---|
+| `role` | 镜上或章上 | `hook`/`pre`/`breakdown`/`example`/`misconception`/`recap` 之一，直接指定叙事动作（不写按版式推断），并联动相机意图与收束音效 |
+| `recallOf` / `variantOf` | 镜上或 `content` | 指向更早的一镜，声明有意复现（回看或前后对照），适用于线稿与墨图等跨镜视觉；仍须保留一处动作、标签或局部变化 |
+| `reveal` | `layout: "type"` 的 `content.rows[]` 项上 | `type` 或 `slide`，控制逐字打出或滑入，并豁免纸上 `CAP_MAX_TEXT`（10 字）提示 |
+| `catalogue` | `layout: "page"` 的 `content` 上 | 图版编目号或出处（如 `Schem. XI`），会拼进图版标签 |
+| `think` | `layout: "quiz"` 的 `content` 上 | 预测拍思考停顿秒数，默认 3 秒，见 [narration.md](narration.md#predict-reveal) |
 
 <a id="environment-matrix"></a>
 ## 2. 环境矩阵

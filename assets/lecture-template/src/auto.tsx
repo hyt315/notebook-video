@@ -2,7 +2,7 @@ import React, {useEffect} from 'react';
 import {Easing, cancelRender, getInputProps, interpolate} from 'remotion';
 import {THEME} from './theme/active';
 import {isHandmadeMedium} from './theme/medium';
-import {KineticNumber, drawOn} from './cinema';
+import {KineticNumber, countUp, drawOn} from './cinema';
 import {REDUCED_MOTION} from './reduced-motion';
 import {GROW_VAR, REVEAL_BLEED, revealClip} from './glyph-snap';
 import {STORY} from './story';
@@ -14,6 +14,7 @@ import type {SketchSpec} from './linework/types';
 import {HandLettering, HandNote, InkCircle, InkPath, Underline} from './craft/ink';
 import {Seal} from './craft/paper';
 import {ArchivePhoto, LoupeMedia} from './craft/media';
+import {FibreOverlay} from './theme/craft-common';
 import CONTRACT from './contract.json';
 
 const G = CONTRACT.GROW;  // 展开时长参数，scripts/story_acts.py grow_dur 读同一份
@@ -118,55 +119,114 @@ const Lines: React.FC<{lines?: string[]; text: string; size: number; lh?: number
 // 纸卡、胶带、倾角与墨圈只属于手作媒介。flat / cel 也声明 craft（线稿色、字体、转场），
 // 但那是能力配置，不是“手作”；两者必须分开判断，否则中立皮肤也会长出纸卡。
 const HANDMADE_MEDIUM = isHandmadeMedium(THEME);
+const SKIN = THEME.id;
+const IS_CEL = SKIN === 'cel';
+const IS_FLAT = SKIN === 'flat';
+const IS_JOURNAL = SKIN === 'journal';
+const IS_PAPERCUT = SKIN === 'papercut';
+const IS_ARCHIVE = SKIN === 'archive';
 /** 纸片倾角：由元素 id 确定性算出（±0.8°），同一元素每一帧都一样。 */
 const tiltOf = (id: string) => {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 1000;
   return ((h / 1000) * 2 - 1) * 0.8;
 };
-const ARCHIVE_TOP = `5px solid ${C.blue}`;
 const PAPERCUT_SHADOW = `${THEME.paperShadow(0)}, inset 0 0 0 6px ${C.paper}, inset 0 0 0 9px ${C.orange}, inset 0 0 0 13px ${C.paper}, inset 0 0 0 14px ${C.orange}`;
 const CEL_BORDER = `4px solid ${C.ink}`;
 const CEL_SHADOW = `8px 8px 0 ${C.ink}`;
+const flatShadow = (color: string, offset = 6) => `${offset}px ${offset}px 0 ${color}`;
 const paperCard: React.CSSProperties = HANDMADE_MEDIUM ? {
   background: C.paper,
-  borderRadius: THEME.id === 'archive' ? 2 : 0,
-  border: THEME.id === 'archive' ? '1.5px solid rgba(29,35,40,0.28)' : THEME.id === 'papercut' ? '1px solid rgba(60,20,10,0.16)' : '1px solid rgba(70,50,25,0.22)',
-  borderTop: THEME.id === 'archive' ? ARCHIVE_TOP : undefined,
-  boxShadow: THEME.id === 'papercut' ? PAPERCUT_SHADOW : THEME.paperShadow(0),
+  borderRadius: 2,
+  border: IS_ARCHIVE ? '1.5px solid rgba(29,35,40,0.24)' : IS_PAPERCUT ? '1px solid rgba(60,20,10,0.16)' : '1px solid rgba(70,50,25,0.22)',
+  boxShadow: IS_PAPERCUT ? PAPERCUT_SHADOW : THEME.paperShadow(0),
 } : {
   background: C.paper,
-  borderRadius: THEME.id === 'cel' ? 4 : Math.max(16, THEME.aesthetic.paperRadius),
-  border: THEME.id === 'cel' ? CEL_BORDER : '1.5px solid rgba(28,32,36,0.12)',
-  borderTop: THEME.id === 'cel' ? undefined : ARCHIVE_TOP,
-  boxShadow: THEME.id === 'cel' ? CEL_SHADOW : THEME.paperShadow(0),
+  borderRadius: IS_CEL ? 4 : Math.max(16, THEME.aesthetic.paperRadius),
+  border: IS_CEL ? CEL_BORDER : '2px solid rgba(28,32,36,0.12)',
+  boxShadow: IS_CEL ? CEL_SHADOW : THEME.paperShadow(0),
 };
-/** 和纸胶带：贴在纸片左上角，半透明淡彩，随纸片一起倾。
- *  不透明度 0.72 + 两端撕口 + 一条亮边（更淡在纸色底上看不见）——「贴上去的」必须一眼能认出来。 */
-const Tape: React.FC<{color: string}> = ({color}) => (
-  <div style={{position: 'absolute', left: -22, top: -13, width: 104, height: 28, backgroundColor: color,
-    backgroundImage: 'linear-gradient(112deg, rgba(255,255,255,0.26) 0%, transparent 48%, rgba(70,50,25,0.08) 100%)',
-    opacity: 0.78, transform: 'rotate(-3.5deg)', pointerEvents: 'none',
-    boxShadow: '0 1px 3px rgba(70,50,25,0.20), inset 0 1px 0 rgba(255,255,255,0.32)',
-    clipPath: 'polygon(0 7%,5% 0,10% 8%,15% 0,85% 0,90% 8%,95% 0,100% 7%,100% 93%,95% 100%,90% 92%,85% 100%,15% 100%,10% 92%,5% 100%,0 93%)'}} />
+/** 卡片内的非文字皮肤装饰（必须放在文本节点之前，不触碰门禁的文本收集）。 */
+const CardTexture: React.FC = () =>
+  IS_JOURNAL || IS_PAPERCUT ? <FibreOverlay opacity={IS_JOURNAL ? 0.44 : 0.30} /> : null;
+const CelHalftone: React.FC<{color?: string}> = ({color = C.ink}) => (
+  <svg width={72} height={46} viewBox="0 0 72 46" data-gate-allow="decor" aria-hidden
+    style={{position: 'absolute', right: 12, bottom: 10, pointerEvents: 'none', opacity: 0.16}}>
+    {[
+      [58, 38, 3.6], [44, 38, 3.0], [30, 38, 2.3], [16, 38, 1.7],
+      [58, 25, 3.0], [44, 25, 2.3], [30, 25, 1.7],
+      [58, 13, 2.2], [44, 13, 1.6],
+    ].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} fill={color} />)}
+  </svg>
 );
-/** 纸片上的强调：墨圈（手画的、略不齐）而不是 UI 描边 + 抬升阴影。 */
+const ArchiveTicks: React.FC<{color?: string}> = ({color = 'rgba(29,35,40,0.26)'}) => (
+  <div aria-hidden style={{position: 'absolute', inset: 7, pointerEvents: 'none'}}>
+    <div style={{position: 'absolute', left: 0, top: 0, width: 10, height: 10, borderLeft: `1.5px solid ${color}`, borderTop: `1.5px solid ${color}`}} />
+    <div style={{position: 'absolute', right: 0, top: 0, width: 10, height: 10, borderRight: `1.5px solid ${color}`, borderTop: `1.5px solid ${color}`}} />
+    <div style={{position: 'absolute', left: 0, bottom: 0, width: 10, height: 10, borderLeft: `1.5px solid ${color}`, borderBottom: `1.5px solid ${color}`}} />
+    <div style={{position: 'absolute', right: 0, bottom: 0, width: 10, height: 10, borderRight: `1.5px solid ${color}`, borderBottom: `1.5px solid ${color}`}} />
+  </div>
+);
+const PapercutCorners: React.FC<{color?: string}> = ({color = C.orange}) => (
+  <div aria-hidden style={{position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.45}}>
+    <div style={{position: 'absolute', left: 22, bottom: 20, width: 8, height: 8, background: color, transform: 'rotate(45deg)'}} />
+    <div style={{position: 'absolute', right: 22, bottom: 20, width: 8, height: 8, background: color, transform: 'rotate(45deg)'}} />
+  </div>
+);
+const FlatQuoteMark: React.FC<{color?: string}> = ({color = C.blue}) => (
+  <svg width={44} height={30} viewBox="0 0 44 30" data-gate-allow="decor" aria-hidden
+    style={{position: 'absolute', right: 24, bottom: 18, pointerEvents: 'none', opacity: 0.14}}>
+    <rect x={4} y={4} width={14} height={22} rx={7} fill={color} />
+    <rect x={24} y={4} width={14} height={22} rx={7} fill={color} />
+  </svg>
+);
+const JournalBrushRule: React.FC<{p: number; color: string; strokeWidth?: number; style?: React.CSSProperties}> = ({p, color, strokeWidth = 4, style}) => {
+  if (p <= 0.001) return null;
+  return (
+    <svg viewBox="0 0 400 14" preserveAspectRatio="none" data-gate-allow="decor" aria-hidden
+      style={{height: 14, overflow: 'visible', pointerEvents: 'none', ...style}}>
+      <path d="M 2 8 Q 130 3, 260 10 T 398 7" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"
+        vectorEffect="non-scaling-stroke" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - Math.min(1, p)} opacity={0.82} />
+    </svg>
+  );
+};
+/** 胶带：贴在纸片左上角，按档案 / 剪纸 / 手账材质分形态。 */
+const Tape: React.FC<{color: string}> = ({color}) => (
+  <div style={{
+    position: 'absolute', left: -20, top: -13, width: IS_ARCHIVE ? 88 : 104, height: IS_ARCHIVE ? 24 : 28,
+    backgroundColor: IS_ARCHIVE ? 'rgba(205,214,222,0.72)' : IS_PAPERCUT ? 'rgba(236,220,190,0.68)' : color,
+    backgroundImage: 'linear-gradient(112deg, rgba(255,255,255,0.28) 0%, transparent 48%, rgba(70,50,25,0.08) 100%)',
+    opacity: IS_PAPERCUT ? 0.65 : 0.80,
+    transform: IS_ARCHIVE ? 'rotate(-1.5deg)' : IS_PAPERCUT ? 'rotate(-2deg)' : 'rotate(-3.5deg)',
+    pointerEvents: 'none',
+    boxShadow: '0 1px 3px rgba(70,50,25,0.18), inset 0 1px 0 rgba(255,255,255,0.34)',
+    clipPath: IS_JOURNAL
+      ? 'polygon(0 7%,5% 0,10% 8%,15% 0,85% 0,90% 8%,95% 0,100% 7%,100% 93%,95% 100%,90% 92%,85% 100%,15% 100%,10% 92%,5% 100%,0 93%)'
+      : undefined,
+  }} />
+);
+/** 纸片与分镜上的强调外框（按皮肤区分漫画硬线 / 手作墨线 / 扁平柔影）。 */
 const InkFrame: React.FC<{w: number; t?: string; pad?: number; rad?: number}> = ({w, t, pad = 10, rad}) => {
   if (w <= 0.01) return null;
-  // 组件皮肤的描边框与卡片同心：圆角 = 卡片圆角 + 外扩距离，四角不留缺口
-  const r = rad ?? (HANDMADE_MEDIUM ? 4 : THEME.aesthetic.paperRadius + pad);
+  const r = rad ?? (IS_PAPERCUT ? 0 : HANDMADE_MEDIUM ? 2 : IS_CEL ? 6 : THEME.aesthetic.paperRadius + pad);
   const tt = tone(t);
-  // 手作：墨线勾一圈（不粗、不发光，随强调淡入）；组件皮肤：仍是描边 + 抬升阴影
-  return <div style={{position: 'absolute', inset: -pad, borderRadius: r, opacity: w,
-    border: `2.5px solid ${HANDMADE_MEDIUM ? tt.ink : tt.fill}`,
-    boxShadow: HANDMADE_MEDIUM ? 'none' : `0 10px 28px rgba(0,0,0,${0.12 * w})`, boxSizing: 'border-box'}} />;
+  return <div style={{
+    position: 'absolute', inset: -pad, borderRadius: r, opacity: w, pointerEvents: 'none', boxSizing: 'border-box',
+    border: IS_CEL ? `3.5px solid ${tt.fill}` : IS_ARCHIVE ? `2px solid ${tt.fill}` : `2.5px solid ${HANDMADE_MEDIUM ? tt.ink : tt.fill}`,
+    boxShadow: IS_CEL ? `0 0 0 3px ${C.gold}` : HANDMADE_MEDIUM ? 'none' : `0 10px 28px rgba(0,0,0,${0.12 * w})`,
+  }} />;
 };
 
-/** 强调：沿用默认组件风格的强调语言 —— 强调色描边 + 轻微抬升阴影（配合镜头推近），不用底色带 / 标记条。 */
+/** 组件皮肤下的强调框（配合镜头推近）。 */
 const HiBox: React.FC<{w: number; t?: string; pad?: number; radius?: number}> = ({w, t, pad = 10, radius = 14}) => {
   if (w <= 0.01) return null;
   const tt = tone(t);
-  return <div style={{position: 'absolute', inset: -pad, borderRadius: radius, border: `2px solid ${tt.fill}`, boxShadow: `0 0 0 4px ${tt.light}, 0 2px 6px rgba(20,25,30,${0.06 * w}), 0 10px 28px rgba(20,25,30,${0.11 * w})`, opacity: w, boxSizing: 'border-box', pointerEvents: 'none'}} />;
+  const r = IS_PAPERCUT ? 0 : IS_ARCHIVE ? 2 : IS_CEL ? 5 : IS_JOURNAL ? 2 : radius;
+  return <div style={{
+    position: 'absolute', inset: -pad, borderRadius: r, opacity: w, boxSizing: 'border-box', pointerEvents: 'none',
+    border: IS_CEL ? `3px solid ${tt.fill}` : `2px solid ${tt.fill}`,
+    boxShadow: IS_CEL ? `0 0 0 3px ${C.gold}` : HANDMADE_MEDIUM ? 'none' : `0 0 0 4px ${tt.light}, 0 2px 6px rgba(20,25,30,${0.06 * w}), 0 10px 28px rgba(20,25,30,${0.11 * w})`,
+  }} />;
 };
 
 const Box: React.FC<{e: Elem; f: number; dim: number; style?: React.CSSProperties; children: React.ReactNode; rise?: number}> = ({e, f, dim, style, children, rise}) => (
@@ -213,7 +273,7 @@ const RevealText: React.FC<{lines: string[]; size: number; lh: number; color: st
  *  纸上的强调是笔的动作（划、圈、加墨），不是相机的动作（放大）。
  *  讲到那一句时才起笔，之后常驻——不做来回跳，那是空动。 */
 const InkRule: React.FC<{f: number; at: number; w: number; y: number; color: string}> = ({f, at, w, y, color}) => {
-  const p = interpolate(f, [at, at + 9], [0, 1], clamp);
+  const p = REDUCED_MOTION ? (f >= at ? 1 : 0) : interpolate(f, [at, at + 9], [0, 1], clamp);
   if (p <= 0) return null;
   const L = Math.max(24, w + 6);
   return (
@@ -228,19 +288,92 @@ const InkRule: React.FC<{f: number; at: number; w: number; y: number; color: str
 // 旧值 `…,monospace,Kai` 于是让 Kai 从未参与回退——Linux 渲染机上 Consolas/Menlo 都不在，
 // monospace 落到 DejaVu Sans Mono（无 CJK 字面），代码注释里的中文就成了豆腐块。
 const CODE_FONT = "'JetBrains Mono','DejaVu Sans Mono',Consolas,Menlo,Kai,monospace";
-/** 代码行着色：整段交给 Shiki 按 codebox 的 lang 切词（多行字符串 / 注释跨行也对），取本行；不认识的语言为纯墨色。只取颜色，字重随行。 */
+/** 代码行着色：整段交给 Shiki 按 codebox 的 lang 切词（多行字符串 / 注释跨行也对），取本行；不认识的语言为纯墨色。 */
 const codeTokens = (shot: StoryShot, e: Elem) =>
   highlightTokens(shot.elements.filter((x) => x.kind === 'codeline').map((x) => x.text).join('\n'), shot.elements.find((x) => x.kind === 'codebox')?.lang ?? '')[(e.n ?? 1) - 1] ?? [];
 
-/** 流程节点的步骤序号：两位数字 + 一截细线。高度 = size × SAFE_LH + 10，与排版端 story_layout.lay_flow 的 badge_h 一致。 */
-const StepBadge: React.FC<{n: number; size: number; hot: boolean}> = ({n, size, hot}) => (
-  <div style={{display: 'flex', alignItems: 'center', gap: 12, height: Math.round(size * CONTRACT.SAFE_LH), marginBottom: 10,
-    fontSize: size, lineHeight: 1, fontWeight: 700, color: hot ? C.orangeInk : C.blueInk, fontFamily: HANDMADE_MEDIUM ? 'Kai' : 'Clash,Space,Kai',
-    fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
-    <span>{String(n).padStart(2, '0')}</span>
-    <span style={{width: 34, height: 3, borderRadius: 2, background: hot ? C.orange : C.lineBlue, opacity: 0.7}} />
-  </div>
-);
+/** 流程节点的步骤序号（五套皮肤各有辨识度），总高严格匹配 lay_flow 的 badge_h。 */
+const StepBadge: React.FC<{n: number; size: number; hot: boolean}> = ({n, size, hot}) => {
+  const num = String(n).padStart(2, '0');
+  const h = Math.round(size * CONTRACT.SAFE_LH);
+  const tagFont = Math.max(24, Math.round(size * 0.70));
+  if (IS_CEL) {
+    return (
+      <div style={{display: 'flex', alignItems: 'center', gap: 12, height: h, marginBottom: 10, whiteSpace: 'nowrap'}}>
+        <span style={{display: 'inline-block', padding: '5px 12px', borderRadius: 3, background: hot ? C.orangeInk : C.gold,
+          border: `2.5px solid ${C.ink}`, boxShadow: `3px 3px 0 ${C.ink}`, color: hot ? C.white : C.ink,
+          fontSize: tagFont, lineHeight: 1, fontWeight: 700, fontFamily: 'Clash,Space,Kai', fontVariantNumeric: 'tabular-nums'}}>{num}</span>
+        <span style={{width: 28, height: 4, background: hot ? C.orange : C.ink}} />
+      </div>
+    );
+  }
+  if (IS_PAPERCUT) {
+    return (
+      <div style={{display: 'flex', alignItems: 'center', gap: 12, height: h, marginBottom: 10, whiteSpace: 'nowrap'}}>
+        <span style={{display: 'inline-block', padding: '5px 11px', borderRadius: 0, background: hot ? C.orangeInk : C.blueInk,
+          color: C.white, fontSize: tagFont, lineHeight: 1, fontWeight: 700, fontFamily: 'NotoSerifSC,Kai', fontVariantNumeric: 'tabular-nums'}}>{num}</span>
+        <span style={{width: 28, height: 2, background: hot ? C.orange : C.blue}} />
+      </div>
+    );
+  }
+  if (IS_ARCHIVE) {
+    return (
+      <div style={{display: 'flex', alignItems: 'center', gap: 12, height: h, marginBottom: 10, fontSize: Math.round(size * 0.88),
+        lineHeight: 1, fontWeight: 700, color: hot ? C.orangeInk : C.blueInk, fontFamily: 'Space,Kai', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+        <span>{num}</span>
+        <span style={{width: 40, height: 2, background: hot ? C.orange : C.lineBlue}} />
+      </div>
+    );
+  }
+  if (IS_JOURNAL) {
+    return (
+      <div style={{display: 'flex', alignItems: 'center', gap: 12, height: h, marginBottom: 10, fontSize: size,
+        lineHeight: 1, fontWeight: 700, color: hot ? C.orangeInk : C.blueInk, fontFamily: 'Kai', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+        <span style={{position: 'relative', display: 'inline-block'}}>
+          {num}
+          <JournalBrushRule p={1} color={hot ? C.orange : C.blue} strokeWidth={3} style={{position: 'absolute', left: -2, right: -4, bottom: -10, width: 'calc(100% + 6px)'}} />
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div style={{display: 'flex', alignItems: 'center', gap: 12, height: h, marginBottom: 10, whiteSpace: 'nowrap'}}>
+      <span style={{display: 'inline-block', padding: '5px 14px', borderRadius: 999, background: hot ? C.orangeLight : C.blueLight,
+        color: hot ? C.orangeInk : C.blueInk, fontSize: tagFont, lineHeight: 1, fontWeight: 700, fontFamily: 'Clash,Space,Kai', fontVariantNumeric: 'tabular-nums'}}>{num}</span>
+      <span style={{width: 28, height: 4, borderRadius: 2, background: hot ? C.orange : C.lineBlue}} />
+    </div>
+  );
+};
+
+/** 柱状图共享 X 轴基线与微淡水平参考线（放在所有柱子下层，标记为装饰不触碰文本门禁）。 */
+const BarsBackdrop: React.FC<{bars: Elem[]; f: number}> = ({bars, f}) => {
+  if (!bars.length) return null;
+  const minX = Math.min(...bars.map((b) => Number(b.barX))) - 34;
+  const maxX = Math.max(...bars.map((b) => Number(b.barX) + Number(b.barW))) + 34;
+  const baseY = Math.max(...bars.map((b) => Number(b.base ?? (b.y + b.h - (b.foot ?? 52)))));
+  const topY = Math.min(...bars.map((b) => Number(b.base ?? (b.y + b.h - (b.foot ?? 52))) - Number(b.barH)));
+  const span = Math.max(40, maxX - minX);
+  const plotH = Math.max(80, baseY - topY);
+  const minAt = Math.min(...bars.map((b) => b.at));
+  const p = REDUCED_MOTION ? (f >= minAt ? 1 : 0) : drawOn(f, minAt, 16);
+  if (p <= 0) return null;
+  const axisColor = IS_CEL ? C.ink : IS_PAPERCUT ? C.orange : IS_JOURNAL ? C.ink : C.line;
+  const axisW = IS_CEL ? 3.5 : IS_ARCHIVE ? 1.5 : 2;
+  return (
+    <svg x={minX} y={topY - 8} width={span} height={plotH + 16} viewBox={`0 0 ${span} ${plotH + 16}`}
+      data-gate-allow="decor" aria-hidden style={{position: 'absolute', left: minX, top: topY - 8, pointerEvents: 'none', overflow: 'visible'}}>
+      {[0.33, 0.66, 1].map((r, i) => {
+        const gy = Math.round(plotH + 8 - plotH * r);
+        return <line key={i} x1={0} y1={gy} x2={span * p} y2={gy} stroke={C.line} strokeWidth={1}
+          strokeDasharray={IS_CEL ? '8 6' : '5 6'} opacity={IS_ARCHIVE ? 0.24 : 0.16} />;
+      })}
+      {IS_JOURNAL
+        ? <path d={`M 0 ${plotH + 8} Q ${span * 0.5} ${plotH + 11}, ${span} ${plotH + 7}`} fill="none" stroke={axisColor} strokeWidth={2.5}
+            strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} opacity={0.55} />
+        : <line x1={0} y1={plotH + 8} x2={span * p} y2={plotH + 8} stroke={axisColor} strokeWidth={axisW} strokeLinecap={IS_CEL || IS_PAPERCUT ? 'square' : 'round'} />}
+    </svg>
+  );
+};
 
 const ElemView: React.FC<{e: Elem; f: number; shot: StoryShot; all: Elem[]}> = ({e, f, shot}) => {
   const w = hiWeight(shot, e.id, f);
@@ -263,76 +396,199 @@ const ElemView: React.FC<{e: Elem; f: number; shot: StoryShot; all: Elem[]}> = (
       </Box>;
     }
     case 'card': case 'note': case 'quote': {
-      const accentColor = e.kind === 'note' ? C.orange : e.kind === 'quote' ? C.mutedBar : C.blue;
+      const isTerm = e.id === 'term';
+      const isNote = e.kind === 'note';
+      const isQuote = e.kind === 'quote';
+      const isStatement = shot.layout === 'statement' && e.kind === 'card';
+      const accentColor = isNote ? C.orange : isQuote ? C.mutedBar : C.blue;
       const line1End = Math.max(e.at + 75, shot.lineEnds[0] ?? (e.at + 90));
-      const railP = interpolate(f, [e.at, Math.max(e.at + 36, Math.round(line1End * 0.65))], [0, 1], clamp);
-      const sweepP = interpolate(f, [e.at, line1End], [0, 1], clamp);
-      const padX = e.pad ?? (e.kind === 'note' ? 22 : 28);
-      const padTop = e.padY ?? (e.kind === 'note' ? 20 : padX);
+      const railP = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : interpolate(f, [e.at, Math.max(e.at + 36, Math.round(line1End * 0.65))], [0, 1], clamp);
+      const sweepP = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : interpolate(f, [e.at, line1End], [0, 1], clamp);
+      const padX = e.pad ?? (isNote ? 22 : 28);
+      const padTop = e.padY ?? (isNote ? 20 : padX);
       const cardLines = e.lines && e.lines.length > 0 ? e.lines : [e.text];
+      const bg = isQuote ? (IS_FLAT ? 'rgba(28,32,36,0.035)' : IS_CEL ? C.paperBase : 'transparent')
+        : isTerm ? (IS_FLAT ? C.skyTint : IS_CEL ? C.paperBase : C.paperWarm)
+        : isNote && (IS_FLAT || IS_ARCHIVE || IS_JOURNAL) ? C.paperWarm : C.paper;
+      const boxShadow = isQuote ? 'none'
+        : IS_FLAT ? flatShadow(isNote ? C.orange : C.blue, isNote ? 5 : 6)
+        : paperCard.boxShadow;
+      const showBottomSweep = e.kind === 'card' && !isTerm && !IS_ARCHIVE && !IS_PAPERCUT && sweepP > 0.001;
       return <Box e={e} f={f} dim={dim}>
         <HiBox w={w} pad={4} radius={THEME.aesthetic.paperRadius + 4} />
         <div style={{...paperCard, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
-          background: e.kind === 'quote' ? 'transparent' : C.paper,
-          border: e.kind === 'quote' ? 'none' : paperCard.border,
-          borderTop: e.kind === 'quote' ? 'none' : paperCard.borderTop,
-          boxShadow: e.kind === 'quote' ? 'none' : paperCard.boxShadow,
-          paddingLeft: padX, paddingRight: padX, paddingTop: padTop, paddingBottom: e.kind === 'note' ? 20 : padX, boxSizing: 'border-box', overflow: 'hidden'}}>
-          {/* Progressive vertical accent rail drawing along the card edge */}
-          <div style={{position: 'absolute', left: 0, top: 0, width: 6, height: `${(railP * 100).toFixed(1)}%`, background: accentColor}} />
-          {/* Progressive per-line reveal instead of static whole-card fade */}
-          <div style={{display: 'flex', flexDirection: 'column', gap: 4}}>
+          background: bg,
+          borderRadius: IS_PAPERCUT ? 0 : isQuote && IS_FLAT ? 12 : paperCard.borderRadius,
+          border: isQuote ? 'none' : paperCard.border,
+          boxShadow,
+          paddingLeft: padX, paddingRight: padX, paddingTop: padTop, paddingBottom: isNote ? 20 : padX, boxSizing: 'border-box', overflow: 'hidden'}}>
+          {!isQuote && <CardTexture />}
+          {/* 顶部/左侧皮肤语义装饰（全部置于文本之前） */}
+          {IS_CEL && !isQuote && !isNote && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 8, background: isTerm ? C.gold : accentColor, borderBottom: `2.5px solid ${C.ink}`}} />}
+          {IS_CEL && isNote && <div aria-hidden style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: 10, background: C.gold, borderRight: `2.5px solid ${C.ink}`}} />}
+          {IS_CEL && !isQuote && <CelHalftone />}
+          {IS_FLAT && e.kind === 'card' && isTerm && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 6, background: C.blue}} />}
+          {IS_FLAT && (!isTerm || isQuote) && <div aria-hidden style={{position: 'absolute', left: isNote ? 0 : 10, top: isNote ? 0 : 14, width: isNote ? 7 : 5, height: isNote ? `${(railP * 100).toFixed(1)}%` : `calc(${(railP * 100).toFixed(1)}% - 28px)`, minHeight: isNote ? undefined : 0, borderRadius: isNote ? 0 : 3, background: isQuote ? C.blue : accentColor, opacity: isQuote ? 0.55 : 0.9}} />}
+          {IS_JOURNAL && !isQuote && <div aria-hidden style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: 28, background: `linear-gradient(90deg, ${isNote ? C.orangeLight : C.blueLight}, transparent)`, pointerEvents: 'none'}} />}
+          {IS_JOURNAL && (isNote || isQuote) && <div aria-hidden style={{position: 'absolute', left: 0, top: isQuote ? 6 : 0, bottom: isQuote ? 6 : 0, width: 3.5, background: isQuote ? C.ink : C.orange, opacity: isQuote ? 0.45 : 0.85}} />}
+          {IS_PAPERCUT && !isQuote && <PapercutCorners />}
+          {IS_PAPERCUT && isNote && <div aria-hidden style={{position: 'absolute', left: 16, top: 18, bottom: 18, width: 3, background: C.orange, opacity: 0.78}} />}
+          {IS_PAPERCUT && isQuote && <div aria-hidden style={{position: 'absolute', left: 0, top: 8, bottom: 8, width: 4, background: C.orange}} />}
+          {IS_ARCHIVE && e.kind === 'card' && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 3, background: isTerm ? C.orange : C.blue}} />}
+          {IS_ARCHIVE && e.kind === 'card' && <ArchiveTicks />}
+          {IS_ARCHIVE && isNote && <div aria-hidden style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: C.orange}} />}
+          {IS_ARCHIVE && isQuote && <div aria-hidden style={{position: 'absolute', left: 0, top: 6, bottom: 6, width: 4, borderLeft: `2px solid ${C.blue}`, borderRight: `1px solid ${C.blue}`, opacity: 0.6}} />}
+          {IS_FLAT && isStatement && <FlatQuoteMark color={accentColor} />}
+          {IS_PAPERCUT && isStatement && <div aria-hidden style={{position: 'absolute', left: padX, right: padX, bottom: 22, height: 2, background: C.orange, opacity: 0.35}} />}
+          {/* 逐行显现 */}
+          <div style={{position: 'relative', display: 'flex', flexDirection: 'column', gap: 4}}>
             {cardLines.map((ln, li) => {
               const lnAt = li === 0 ? e.at : Math.min(e.at + li * 12, (shot.lines[li] ?? (e.at + li * 16)));
-              const lp = interpolate(f, [lnAt, lnAt + 14], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
-              return <div key={li} style={{opacity: lp, transform: `translateY(${((1 - lp) * 14).toFixed(1)}px)`}}>
-                <Lines lines={[ln]} text={ln} size={e.size} lh={e.lh} color={e.kind === 'quote' ? C.muted : C.ink} weight={bold ?? (e.role === 'display' ? 700 : undefined)} align={e.align} />
+              const lp = REDUCED_MOTION ? (f >= lnAt ? 1 : 0) : interpolate(f, [lnAt, lnAt + 14], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+              const riseY = REDUCED_MOTION ? 0 : (1 - lp) * 14;
+              return <div key={li} style={{opacity: lp, transform: `translateY(${riseY.toFixed(1)}px)`}}>
+                <Lines lines={[ln]} text={ln} size={e.size} lh={e.lh} color={isQuote ? C.muted : C.ink} weight={bold ?? (e.role === 'display' ? 700 : undefined)} align={e.align} />
               </div>;
             })}
           </div>
-          {/* Beat-synced bottom progress rule for continuous non-PPT progression */}
-          {e.kind === 'card' && sweepP > 0.001 && (
-            <div style={{position: 'absolute', left: padX, right: padX, bottom: 18, height: 5, background: 'rgba(28,32,36,0.08)', borderRadius: 2, overflow: 'hidden'}}>
-              <div style={{width: `${(sweepP * 100).toFixed(1)}%`, height: '100%', background: accentColor, borderRadius: 2}} />
-            </div>
+          {/* 节拍同步进度线：journal 用手绘笔触，cel/flat 用克制细轨 */}
+          {showBottomSweep && (IS_JOURNAL
+            ? <JournalBrushRule p={sweepP} color={accentColor} strokeWidth={3.5} style={{position: 'absolute', left: padX, right: padX, bottom: 14, width: `calc(100% - ${padX * 2}px)`}} />
+            : <div style={{position: 'absolute', left: padX, right: padX, bottom: 16, height: IS_CEL ? 6 : 4, background: IS_CEL ? 'rgba(17,17,17,0.12)' : 'rgba(28,32,36,0.08)', border: IS_CEL ? `1.5px solid ${C.ink}` : undefined, borderRadius: IS_CEL ? 1 : 2, overflow: 'hidden'}}>
+                <div style={{width: `${(sweepP * 100).toFixed(1)}%`, height: '100%', background: accentColor, borderRadius: IS_CEL ? 0 : 2}} />
+              </div>
           )}
         </div>
       </Box>;
     }
     case 'number': {
-      const barP = interpolate(f, [e.at + 4, e.at + 34], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+      const barP = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : interpolate(f, [e.at + 4, e.at + 34], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
       const barW = Math.max(320, Math.min(820, e.w));
       return <div data-auto-el={e.id} style={{position: 'absolute', left: e.x, top: e.y, opacity: dim, ...enter(f, e.at, 0, Math.max(G.min, Math.min(G.max, `${e.prefix ?? ''}${e.value}${e.unit ?? ''}`.length * G.perChar)))}}>
-        <KineticNumber f={f} at={e.at} from={e.from_ ?? 0} to={e.value} decimals={e.decimals} prefix={e.prefix} suffix={e.unit} size={e.size} color={tt.fill} ink={tt.ink} dur={26} />
-        <div style={{marginTop: 10, width: barW, height: 10, borderRadius: 5, background: 'rgba(28,32,36,0.10)', overflow: 'hidden'}}>
-          <div style={{width: `${(barP * 100).toFixed(1)}%`, height: '100%', background: tt.fill, borderRadius: 5}} />
-        </div>
+        <KineticNumber f={f} at={e.at} from={e.from_ ?? 0} to={e.value} decimals={e.decimals} prefix={e.prefix} suffix={e.unit} size={e.size} color={tt.fill} ink={tt.ink} dur={26} bar={false} numShadow={IS_CEL ? '4px 4px 0 rgba(17,17,17,0.14)' : undefined} />
+        {IS_JOURNAL ? (
+          <div style={{marginTop: 12, width: barW, height: 14}}>
+            <JournalBrushRule p={barP} color={tt.fill} strokeWidth={5} style={{width: barW}} />
+          </div>
+        ) : IS_CEL ? (
+          <div style={{marginTop: 12, width: barW, height: 14, borderRadius: 2, border: `3px solid ${C.ink}`, boxShadow: `4px 4px 0 ${C.ink}`, background: C.paper, overflow: 'hidden'}}>
+            <div style={{width: `${(barP * 100).toFixed(1)}%`, height: '100%', background: tt.fill}} />
+          </div>
+        ) : IS_PAPERCUT ? (
+          <div style={{marginTop: 14, width: barW}}>
+            <div style={{width: `${(barP * 100).toFixed(1)}%`, height: 6, background: tt.fill}} />
+            <div style={{marginTop: 3, width: `${(barP * 100).toFixed(1)}%`, height: 2, background: tt.fill, opacity: 0.45}} />
+          </div>
+        ) : IS_ARCHIVE ? (
+          <div style={{position: 'relative', marginTop: 14, width: barW, height: 12}}>
+            <div style={{position: 'absolute', left: 0, right: 0, top: 4, height: 2, background: 'rgba(29,35,40,0.16)'}} />
+            <div style={{position: 'absolute', left: 0, top: 3, width: `${(barP * 100).toFixed(1)}%`, height: 4, background: tt.fill}} />
+            {[0, 0.5, 1].map((t, i) => <div key={i} style={{position: 'absolute', left: `calc(${t * 100}% - 1px)`, top: 0, width: 1.5, height: 10, background: 'rgba(29,35,40,0.40)'}} />)}
+          </div>
+        ) : (
+          <div style={{marginTop: 12, width: barW, height: 10, borderRadius: 5, background: C.gaugeTrack, overflow: 'hidden'}}>
+            <div style={{width: `${(barP * 100).toFixed(1)}%`, height: '100%', background: tt.fill, borderRadius: 5}} />
+          </div>
+        )}
       </div>;
     }
     case 'bar': {
-      const g = interpolate(f, [e.at + e.idx * 4, e.at + e.idx * 4 + 24], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+      const g = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : interpolate(f, [e.at + e.idx * 4, e.at + e.idx * 4 + 24], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
       const hot = e.hot || w > 0.3;
       const lx = e.barX - e.x;
+      const foot = (e as any).foot ?? 52;
+      const barRad = IS_PAPERCUT ? '0px' : IS_ARCHIVE || IS_JOURNAL ? '2px 2px 0 0' : IS_CEL ? '4px 4px 0 0' : '10px 10px 0 0';
+      const barBg = hot ? C.orange : (IS_CEL || IS_PAPERCUT || IS_JOURNAL || IS_ARCHIVE ? C.blue : C.lineBlue);
+      const barGrad = IS_FLAT
+        ? (hot ? 'linear-gradient(180deg, rgba(255,255,255,0.24) 0%, transparent 45%, rgba(0,0,0,0.08) 100%)'
+          : 'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, transparent 65%)')
+        : undefined;
+      const papercutInset = IS_PAPERCUT && hot && e.barH >= 36 && e.barW >= 36
+        ? `, inset 0 0 0 4px ${C.orange}, inset 0 0 0 6px ${C.paper}` : '';
       return <div data-auto-el={e.id} style={{position: 'absolute', left: e.x, top: e.y, width: e.w, height: e.h, opacity: dim, ...enter(f, e.at, 0, 12)}}>
-        <HiBox w={w} pad={2} />
-        <div style={{position: 'absolute', left: lx, width: e.barW, bottom: 52, height: e.barH, clipPath: g < 0.999 ? `inset(${((1 - g) * 100).toFixed(2)}% 0 0 0 round 8px 8px 0 0)` : undefined, backgroundColor: hot ? C.orange : C.lineBlue, backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.18) 0%, transparent 48%, rgba(0,0,0,0.07) 100%)', boxShadow: hot ? '0 4px 14px rgba(0,0,0,0.12)' : 'none', borderRadius: '8px 8px 0 0'}} />
-        <div style={{position: 'absolute', left: 0, right: 0, bottom: 52 + e.barH + 8, transform: `translateY(${(e.barH * (1 - g)).toFixed(2)}px)`, textAlign: 'center', fontSize: e.size, fontWeight: 700, color: hot ? C.orangeInk : C.ink, opacity: g, fontFamily: 'Space,Kai'}}>{e.valueText}</div>
-        <div style={{position: 'absolute', left: 0, right: 0, bottom: 4, textAlign: 'center', fontSize: e.size, color: C.ink, fontWeight: bold, whiteSpace: 'nowrap'}}>{e.text}</div>
+        {w > 0.01 && <div style={{position: 'absolute', left: lx - 4, width: e.barW + 8, bottom: foot - 2, height: e.barH + 6, borderRadius: barRad, pointerEvents: 'none', opacity: w, boxSizing: 'border-box',
+          border: IS_CEL ? `3px solid ${C.gold}` : `2.5px solid ${C.orange}`,
+          boxShadow: IS_CEL ? 'none' : HANDMADE_MEDIUM ? 'none' : `0 0 0 4px ${C.orangeLight}`}} />}
+        <div style={{
+          position: 'absolute', left: lx, width: e.barW, bottom: foot, height: e.barH, overflow: IS_CEL ? 'hidden' : undefined,
+          clipPath: g < 0.999 ? `inset(${((1 - g) * 100).toFixed(2)}% -8px 0 -4px)` : undefined,
+          backgroundColor: barBg, backgroundImage: barGrad,
+          opacity: !hot && (IS_JOURNAL || IS_ARCHIVE) ? 0.78 : IS_JOURNAL ? 0.88 : 1,
+          border: IS_CEL ? `3px solid ${C.ink}` : IS_JOURNAL ? `1.5px solid ${hot ? C.orangeInk : C.blueInk}` : undefined,
+          borderBottom: IS_CEL ? 'none' : undefined,
+          boxShadow: IS_CEL ? `5px 0 0 ${C.ink}` : IS_PAPERCUT ? `2px 0 0 rgba(60,20,10,0.20)${papercutInset}` : IS_FLAT && hot ? '0 6px 18px rgba(229,77,46,0.28), inset 0 2px 0 rgba(255,255,255,0.35)' : undefined,
+          borderRadius: barRad,
+        }}>
+          {IS_CEL && hot && <div aria-hidden style={{position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.14,
+            backgroundImage: `repeating-linear-gradient(-45deg, ${C.ink} 0px, ${C.ink} 3px, transparent 3px, transparent 11px)`}} />}
+        </div>
+        <div style={{position: 'absolute', left: 0, right: 0, bottom: foot + e.barH + 8, transform: `translateY(${(e.barH * (1 - g)).toFixed(2)}px)`, textAlign: 'center', fontSize: e.size, fontWeight: 700, opacity: g, fontFamily: 'Space,Kai', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>
+          <span style={{
+            display: 'inline-block', padding: hot ? '1px 10px' : undefined,
+            borderRadius: hot ? (IS_PAPERCUT ? 0 : IS_CEL ? 3 : 999) : undefined,
+            background: hot ? (IS_CEL ? C.gold : IS_FLAT ? C.orangeLight : undefined) : undefined,
+            border: hot && IS_CEL ? `2px solid ${C.ink}` : undefined,
+            color: hot ? (IS_CEL ? C.ink : C.orangeInk) : C.ink,
+          }}>{e.valueText}</span>
+        </div>
+        <div style={{position: 'absolute', left: 0, right: 0, bottom: 4, textAlign: 'center', fontSize: e.size, color: C.ink, fontWeight: bold ?? (hot ? 700 : 400), whiteSpace: 'nowrap'}}>{e.text}</div>
       </div>;
     }
-    case 'codebox':
+    case 'codebox': {
+      const langSize = Math.max(16, Math.round(Math.min(e.size, CONTRACT.CODE_TITLE_MAX_PX) * 0.62));
+      const boxRadius = IS_PAPERCUT ? 0 : IS_ARCHIVE || IS_JOURNAL ? 2 : IS_CEL ? 4 : THEME.aesthetic.paperRadius;
+      const boxBorder = IS_CEL ? CEL_BORDER : IS_PAPERCUT ? `2px solid ${C.orange}` : IS_ARCHIVE ? '1.5px solid rgba(29,35,40,0.26)' : IS_JOURNAL ? '1px solid rgba(70,50,25,0.24)' : '2px solid rgba(28,32,36,0.12)';
+      const boxShadow = IS_CEL ? CEL_SHADOW : IS_FLAT ? flatShadow(C.blue, 6) : THEME.paperShadow(0);
       return <Box e={e} f={f} dim={1} rise={10}>
-        <div style={{position: 'absolute', inset: 0, background: C.paper, border: '1px solid rgba(28,32,36,0.14)', borderRadius: THEME.aesthetic.paperRadius, overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.8), 0 2px 6px rgba(20,25,30,0.06), 0 14px 34px rgba(20,25,30,0.08)'}}>
-          <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 76, background: C.paperWarm, borderBottom: '1px solid rgba(28,32,36,0.10)'}} />
+        <div style={{position: 'absolute', inset: 0, background: C.paper, border: boxBorder, borderRadius: boxRadius, overflow: 'hidden', boxShadow}}>
+          <CardTexture />
+          <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 76, background: C.paperWarm,
+            borderBottom: IS_CEL ? `3px solid ${C.ink}` : IS_PAPERCUT ? `1.5px solid ${C.orange}` : '1px solid rgba(28,32,36,0.12)'}} />
+          {IS_ARCHIVE && <ArchiveTicks />}
         </div>
-        <div style={{position: 'absolute', left: 28, top: 22, fontSize: e.size, color: C.muted, fontFamily: 'Space,Kai', letterSpacing: 0.3, whiteSpace: 'nowrap'}}>{e.text}{e.lang ? ` · ${e.lang}` : ''}</div>
+        <div style={{position: 'absolute', left: 24, right: 24, top: 0, height: 76, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 10, minWidth: 0}}>
+            {(IS_FLAT || IS_CEL) && [C.orange, C.gold, IS_CEL ? C.blue : C.green].map((dc, i) => (
+              <span key={i} aria-hidden style={{width: 12, height: 12, borderRadius: 6, background: dc, flexShrink: 0, border: IS_CEL ? `2px solid ${C.ink}` : undefined}} />
+            ))}
+            {IS_ARCHIVE && <span aria-hidden style={{width: 10, height: 10, background: C.orange, flexShrink: 0}} />}
+            {IS_PAPERCUT && <span aria-hidden style={{width: 10, height: 10, background: C.orange, transform: 'rotate(45deg)', flexShrink: 0}} />}
+            {IS_JOURNAL && <span aria-hidden style={{width: 16, height: 3, borderRadius: 2, background: C.orangeInk, opacity: 0.8, flexShrink: 0}} />}
+            <span style={{fontSize: Math.min(e.size, CONTRACT.CODE_TITLE_MAX_PX), color: IS_CEL ? C.ink : C.muted, fontWeight: IS_CEL ? 700 : 500,
+              fontFamily: IS_JOURNAL ? 'Kai' : 'Space,Kai', letterSpacing: 0.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginLeft: 4}}>{e.text}</span>
+          </div>
+          {e.lang && (
+            <span style={{
+              flexShrink: 0, fontSize: langSize, fontWeight: 700, whiteSpace: 'nowrap', letterSpacing: 0.4,
+              fontFamily: IS_PAPERCUT ? 'NotoSerifSC,Kai' : IS_JOURNAL ? 'Kai' : 'Space,Kai',
+              padding: IS_JOURNAL ? '2px 4px' : '3px 13px',
+              borderRadius: IS_PAPERCUT ? 0 : IS_CEL ? 3 : IS_ARCHIVE ? 2 : 999,
+              background: IS_CEL ? C.gold : IS_FLAT ? C.blueLight : IS_ARCHIVE ? C.paper : 'transparent',
+              color: IS_CEL ? C.ink : IS_PAPERCUT ? C.orangeInk : IS_ARCHIVE ? C.muted : C.blueInk,
+              border: IS_CEL ? `2.5px solid ${C.ink}` : IS_PAPERCUT ? `1.5px solid ${C.orange}` : IS_ARCHIVE ? '1.5px solid rgba(29,35,40,0.28)' : IS_JOURNAL ? undefined : undefined,
+              borderBottom: IS_JOURNAL ? `2px solid ${C.lineBlue}` : undefined,
+              boxShadow: IS_CEL ? `3px 3px 0 ${C.ink}` : undefined,
+            }}>{e.lang}</span>
+          )}
+        </div>
       </Box>;
+    }
     case 'codeline': {
       // 代码行和别的文字一样左→右展开，时长取排程写进来的 dur（不再自己定 8 帧淡入）
       return <div data-auto-el={e.id} style={{position: 'absolute', left: e.x, top: e.y, width: e.w, height: e.h, opacity: dim, ...enter(f, e.at, 0, (e as any).dur ?? growDur(e))}}>
-        <HiBox w={w} pad={4} radius={8} />
-        <div style={{position: 'relative', fontFamily: CODE_FONT, fontSize: e.size, lineHeight: `${e.h}px`, whiteSpace: 'pre', fontWeight: bold}}>
-          {codeTokens(shot, e).map((t, i) => <span key={i} style={{color: t.color}}>{t.content}</span>)}
+        {w > 0.01 && <div aria-hidden style={{
+          position: 'absolute', left: -16, right: -16, top: -2, bottom: -2, pointerEvents: 'none', opacity: w,
+          borderRadius: IS_PAPERCUT || IS_ARCHIVE ? 0 : IS_CEL ? 3 : 8,
+          background: IS_CEL ? 'rgba(255,230,41,0.34)' : C.orangeLight,
+          border: IS_CEL ? `2px solid ${C.ink}` : undefined,
+          borderLeft: IS_CEL ? `6px solid ${C.orange}` : `4px solid ${IS_JOURNAL ? C.orangeInk : C.orange}`,
+          borderTop: IS_ARCHIVE ? '1px solid rgba(224,72,31,0.25)' : undefined,
+          borderBottom: IS_ARCHIVE ? '1px solid rgba(224,72,31,0.25)' : undefined,
+        }} />}
+        <div style={{position: 'relative', fontFamily: CODE_FONT, fontSize: e.size, lineHeight: `${e.h}px`, whiteSpace: 'pre'}}>
+          {codeTokens(shot, e).map((t, i) => (
+            <span key={i} style={{color: t.color, fontWeight: w > 0.5 ? 700 : (t.bold ? 700 : 400), fontStyle: t.italic ? 'italic' : 'normal'}}>{t.content}</span>
+          ))}
         </div>
       </div>;
     }
@@ -342,98 +598,193 @@ const ElemView: React.FC<{e: Elem; f: number; shot: StoryShot; all: Elem[]}> = (
       const isAfter = !!e.morph;
       const op = isAfter ? interpolate(f, [e.at, e.at + 16], [0, 1], clamp) : outP;
       const t2 = tone(e.tone);
-      const num = e.value != null ? Number(e.value).toFixed(e.decimals ?? 0) : null;
+      const countAt = REDUCED_MOTION ? e.at + 18 : f;
+      const num = e.value != null ? countUp(countAt, e.at, Number(e.value), {dur: 18, decimals: e.decimals ?? 0}) : null;
       const en = enter(f, e.at, 14);
       // enter() 入场后只返回 {clipPath}、不带 opacity：此时按 1 计，保证 opacity 永远是有限数。
       // NaN 会被浏览器拒收并保留上一帧的值，画面就取决于之前渲过哪些帧（still 与连续渲不一致）。
       const enOp = typeof en.opacity === 'number' ? en.opacity : 1;
+      const padTop = (HANDMADE_MEDIUM ? 30 : 26) + (e.padY ?? 0);
       return <div data-auto-el={e.id} {...(isAfter || e.morphTo ? {'data-gate-allow': 'morph'} : {})} style={{position: 'absolute', left: e.x, top: e.y, width: e.w, height: e.h, transform: `${en.transform ?? ''} rotate(${HANDMADE_MEDIUM && !isAfter ? tiltOf(e.id) : 0}deg)`, opacity: Math.min(enOp, op) * dim}}>
         <InkFrame w={w} pad={4} t={e.tone} />
         <div style={{...paperCard, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
-          borderTop: HANDMADE_MEDIUM ? `3px solid ${t2.fill}` : `4px solid ${t2.fill}`,
-          padding: HANDMADE_MEDIUM ? '30px 34px' : '26px 34px', paddingTop: (HANDMADE_MEDIUM ? 30 : 26) + (e.padY ?? 0), boxSizing: 'border-box'}}>
+          borderRadius: IS_PAPERCUT ? 0 : paperCard.borderRadius,
+          boxShadow: IS_FLAT ? flatShadow(t2.fill, 6) : paperCard.boxShadow,
+          padding: HANDMADE_MEDIUM ? '30px 34px' : '26px 34px', paddingTop: padTop, boxSizing: 'border-box'}}>
+          <div aria-hidden style={{position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: IS_PAPERCUT ? 0 : paperCard.borderRadius, pointerEvents: 'none'}}>
+            <CardTexture />
+            {IS_FLAT && <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 108, background: `linear-gradient(180deg, ${t2.light} 0%, transparent 100%)`}} />}
+            {IS_FLAT && <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 5, background: t2.fill}} />}
+            {IS_CEL && <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 11, background: t2.fill, borderBottom: `3px solid ${C.ink}`}} />}
+            {IS_CEL && <CelHalftone />}
+            {IS_JOURNAL && <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 84, background: `linear-gradient(180deg, ${t2.light} 0%, transparent 100%)`, opacity: 0.6}} />}
+            {IS_JOURNAL && <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 3, background: t2.fill}} />}
+            {IS_PAPERCUT && <PapercutCorners color={t2.fill} />}
+            {IS_ARCHIVE && <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 3, background: t2.fill}} />}
+            {IS_ARCHIVE && <ArchiveTicks />}
+          </div>
           {HANDMADE_MEDIUM && <Tape color={t2.light} />}
-          <div style={{fontSize: e.size, lineHeight: 1.3, fontWeight: 700, color: t2.ink, whiteSpace: 'nowrap', fontFamily: HANDMADE_MEDIUM ? 'Kai' : undefined}}>{e.title}</div>
-          {num !== null && <div style={{fontSize: 120, fontWeight: 700, color: C.ink, fontFamily: 'Clash,Space,Kai', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>{num}<span style={{fontSize: 52, marginLeft: 8}}>{e.unit}</span></div>}
+          <div style={{position: 'relative', fontSize: e.size, lineHeight: 1.3, fontWeight: 700, color: t2.ink, whiteSpace: 'nowrap', fontFamily: IS_PAPERCUT ? 'NotoSerifSC,Kai' : HANDMADE_MEDIUM ? 'Kai' : undefined}}>{e.title}</div>
+          {num !== null && <div style={{position: 'relative', fontSize: 120, fontWeight: 700, color: C.ink, fontFamily: 'Clash,Space,Kai', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>{num}<span style={{fontSize: 52, marginLeft: 8}}>{e.unit}</span></div>}
           {(e.items as any[]).map((it, i) => {
             const beatAt = e.side === 'after' && shot.lines.length > 1
               ? Math.max(e.at + 8, (shot.lines[Math.min(1 + i, shot.lines.length - 1)] ?? (e.at + 18 + i * 16)))
               : e.at + 8 + i * 14;
-            const ip = interpolate(f, [beatAt, beatAt + 14], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
-            return <div key={i} style={{marginTop: 22, opacity: ip, transform: `translateX(${((1 - ip) * 18).toFixed(1)}px)`, borderLeft: `3px solid ${t2.fill}`, paddingLeft: 16}}><Lines lines={it.lines} text="" size={it.size} /></div>;
+            const ip = REDUCED_MOTION ? (f >= beatAt ? 1 : 0) : interpolate(f, [beatAt, beatAt + 14], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+            const slideX = REDUCED_MOTION ? 0 : (1 - ip) * 18;
+            return <div key={i} style={{position: 'relative', marginTop: 22, opacity: ip, transform: `translateX(${slideX.toFixed(1)}px)`, borderLeft: `${IS_CEL ? 4 : IS_ARCHIVE ? 2 : 3}px solid ${t2.fill}`, paddingLeft: 16}}><Lines lines={it.lines} text="" size={it.size} /></div>;
           })}
         </div>
       </div>;
     }
     case 'arrow': {
-      const p = drawOn(f, e.at, 18);
-      const travel = p >= 0.99 ? ((f - e.at) % 45) / 45 : p;
-      const dotX = Math.max(4, Math.min(e.w - 16, (e.w - 18) * travel));
+      const p = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : drawOn(f, e.at, 18);
+      if (p <= 0) return null;
+      // compare 两栏中间的短距连接：渲染皮肤匹配的居中方向徽标
+      if (e.w <= 56) {
+        return (
+          <div data-auto-el={e.id} style={{position: 'absolute', left: e.x, top: e.y, width: e.w, height: e.h, opacity: p * dim, display: 'grid', placeItems: 'center'}}>
+            <div style={{
+              width: 34, height: 34, display: 'grid', placeItems: 'center',
+              borderRadius: IS_PAPERCUT ? 0 : IS_CEL ? 4 : IS_ARCHIVE ? 2 : 17,
+              background: IS_CEL ? C.gold : IS_PAPERCUT ? C.paper : IS_ARCHIVE ? C.paper : IS_JOURNAL ? 'transparent' : C.skyTint,
+              border: IS_CEL ? `2.5px solid ${C.ink}` : IS_ARCHIVE ? '1.5px solid rgba(29,35,40,0.34)' : IS_PAPERCUT ? `1.5px solid ${C.orange}` : 'none',
+              boxShadow: IS_CEL ? `2.5px 2.5px 0 ${C.ink}` : 'none',
+            }}>
+              <svg width={18} height={18} viewBox="0 0 22 22" data-gate-allow="decor" aria-hidden>
+                <path d="M 4 11 H 17 M 12 6 L 17 11 L 12 16" fill="none" stroke={IS_CEL || IS_ARCHIVE ? C.ink : IS_PAPERCUT ? C.orangeInk : C.blueInk} strokeWidth={IS_CEL ? 3.2 : 2.6} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+          </div>
+        );
+      }
+      const shaftEnd = Math.max(0, (e.w - 16) * p);
+      const strokeC = IS_CEL ? C.ink : IS_PAPERCUT ? C.orange : IS_JOURNAL ? C.blueInk : C.blue;
+      const strokeW = IS_CEL ? 5.5 : IS_ARCHIVE ? 3.5 : 5;
       return <svg data-auto-el={e.id} style={{position: 'absolute', left: e.x, top: e.y, overflow: 'visible'}} width={e.w} height={e.h}>
-        <line x1={0} y1={e.h / 2} x2={Math.max(0, (e.w - 16) * p)} y2={e.h / 2} stroke={C.blue} strokeWidth={6} strokeLinecap="round" opacity={0.85} />
-        {p > 0.2 && <circle cx={dotX} cy={e.h / 2} r={6} fill={C.orange} opacity={0.9} />}
-        {p > 0.85 && <path d={`M ${e.w - 24} ${e.h / 2 - 14} L ${e.w - 4} ${e.h / 2} L ${e.w - 24} ${e.h / 2 + 14}`} fill="none" stroke={C.blue} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />}
+        {IS_JOURNAL ? (
+          <path d={`M 0 ${e.h / 2} Q ${(e.w - 16) * 0.5} ${e.h / 2 - 7}, ${e.w - 16} ${e.h / 2}`} fill="none" stroke={strokeC} strokeWidth={4.5} strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} opacity={0.85} />
+        ) : (
+          <line x1={0} y1={e.h / 2} x2={shaftEnd} y2={e.h / 2} stroke={strokeC} strokeWidth={strokeW} strokeLinecap={IS_CEL || IS_PAPERCUT ? 'square' : 'round'} opacity={0.88} />
+        )}
+        {IS_PAPERCUT && p > 0.5 && <rect x={e.w * 0.42 - 5} y={e.h / 2 - 5} width={10} height={10} fill={C.orange} transform={`rotate(45 ${e.w * 0.42} ${e.h / 2})`} />}
+        {p > 0.85 && <path d={`M ${e.w - 24} ${e.h / 2 - 13} L ${e.w - 4} ${e.h / 2} L ${e.w - 24} ${e.h / 2 + 13}`} fill="none" stroke={strokeC} strokeWidth={strokeW} strokeLinecap="round" strokeLinejoin="round" />}
       </svg>;
     }
     case 'node': {
-      // 流程节点分步搭建：先出编号与标题，10 帧后滑入注记，底部随当前步口播推进进度条
-      const noteP = interpolate(f, [e.at + 10, e.at + 24], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+      // 流程节点分步搭建：先出编号与标题，注记随后滑入，底部随口播进度推线
+      const noteP = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : interpolate(f, [e.at + 10, e.at + 24], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
       const stepIdx = Math.max(0, (e.n ?? 1) - 1);
       const stepEnd = shot.lineEnds[Math.min(stepIdx, shot.lineEnds.length - 1)] ?? (e.at + 60);
-      const prog = interpolate(f, [e.at, Math.max(e.at + 24, stepEnd)], [0, 1], clamp);
+      const prog = REDUCED_MOTION ? (f >= e.at ? 1 : 0) : interpolate(f, [e.at, Math.max(e.at + 24, stepEnd)], [0, 1], clamp);
+      const nodeColor = e.hot ? C.orange : C.blue;
       return <Box e={e} f={f} dim={dim}>
         <InkFrame w={w} pad={4} />
         <div style={{...paperCard, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
-          ...(HANDMADE_MEDIUM ? {
-            border: THEME.id === 'archive' ? '1px solid rgba(29,35,40,0.14)' : '1px solid rgba(70,50,25,0.10)',
-            borderTop: `5px solid ${e.hot ? C.orange : C.lineBlue}`,
-          } : {}),
-          borderLeft: HANDMADE_MEDIUM ? 'none' : `2px solid ${e.hot ? C.orange : C.line}`,
+          borderRadius: IS_PAPERCUT ? 0 : paperCard.borderRadius,
+          background: e.hot && (IS_FLAT || IS_JOURNAL || IS_PAPERCUT) ? C.paperWarm : C.paper,
+          boxShadow: IS_FLAT ? flatShadow(nodeColor, 6) : paperCard.boxShadow,
           padding: HANDMADE_MEDIUM ? '26px 24px' : '24px 22px', paddingTop: (HANDMADE_MEDIUM ? 26 : 24) + (e.padY ?? 0), boxSizing: 'border-box', overflow: 'hidden'}}>
-          {HANDMADE_MEDIUM && <Tape color={e.hot ? C.orangeLight : C.blueLight} />}
+          <CardTexture />
+          {IS_CEL && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 9, background: nodeColor, borderBottom: `2.5px solid ${C.ink}`}} />}
+          {IS_CEL && e.hot && <CelHalftone color={C.orange} />}
+          {IS_FLAT && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 5, background: nodeColor}} />}
+          {IS_JOURNAL && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 4, background: e.hot ? C.orange : C.lineBlue}} />}
+          {IS_ARCHIVE && <div aria-hidden style={{position: 'absolute', left: 0, right: 0, top: 0, height: 3, background: nodeColor}} />}
+          {IS_ARCHIVE && <ArchiveTicks />}
           {e.badge ? <StepBadge n={e.n} size={e.badge} hot={!!e.hot} /> : null}
-          <Lines lines={e.lines} text={e.text} size={e.size} weight={700} lh={1.25} color={e.hot ? C.orangeInk : C.ink} />
-          {e.note && <div style={{marginTop: 16, opacity: 0.88 * noteP, transform: `translateY(${((1 - noteP) * 12).toFixed(1)}px)`}}><Lines lines={e.noteLines} text={e.note} size={e.noteSize} color={C.muted} lh={1.4} /></div>}
-          <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, background: 'rgba(28,32,36,0.06)'}}>
-            <div style={{width: `${(prog * 100).toFixed(1)}%`, height: '100%', background: e.hot ? C.orange : C.blue}} />
-          </div>
+          <div style={{position: 'relative'}}><Lines lines={e.lines} text={e.text} size={e.size} weight={700} lh={1.25} color={e.hot ? C.orangeInk : C.ink} /></div>
+          {e.note && <div style={{position: 'relative', marginTop: 16, opacity: 0.88 * noteP, transform: `translateY(${((REDUCED_MOTION ? 0 : 1 - noteP) * 12).toFixed(1)}px)`}}><Lines lines={e.noteLines} text={e.note} size={e.noteSize} color={C.muted} lh={1.4} /></div>}
+          {!IS_JOURNAL && (
+            <div style={{position: 'absolute', left: IS_PAPERCUT ? 16 : 0, right: IS_PAPERCUT ? 16 : 0, bottom: IS_PAPERCUT ? 16 : 0, height: IS_ARCHIVE ? 3 : 4, background: 'rgba(28,32,36,0.06)'}}>
+              <div style={{width: `${(prog * 100).toFixed(1)}%`, height: '100%', background: nodeColor}} />
+            </div>
+          )}
         </div>
+        {HANDMADE_MEDIUM && <Tape color={e.hot ? C.orangeLight : C.blueLight} />}
       </Box>;
     }
     case 'item': {
       const mark = e.style === 'check' ? '✓' : e.style === 'plain' ? '·' : String(e.n);
       return <Box e={e} f={f} dim={dim}>
-        <HiBox w={w} pad={8} />
-        {/* 清单也是组件，不是「序号浮在背景上」。容器沿用 panel / node 的 paperCard，
-            但不加 Tape / tilt：全组件模式要有层次，不能混进自由手账的随机性。 */}
-        <div style={{...paperCard, position: 'absolute', inset: 0}} />
-        <div style={{position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', width: 56, height: 56, borderRadius: 28, background: C.blueLight, color: C.blueInk, fontSize: 32, fontWeight: 700, display: 'grid', placeItems: 'center', fontFamily: 'Clash,Space,Kai'}}>{mark}</div>
+        <HiBox w={w} pad={8} radius={THEME.aesthetic.paperRadius + 8} />
+        <div style={{...paperCard, position: 'absolute', inset: 0, borderRadius: IS_PAPERCUT ? 0 : paperCard.borderRadius, boxShadow: IS_FLAT ? flatShadow(C.blue, 4) : paperCard.boxShadow, overflow: 'hidden'}}>
+          <CardTexture />
+          {IS_FLAT && <div aria-hidden style={{position: 'absolute', left: 10, top: 14, bottom: 14, width: 4, borderRadius: 2, background: C.blue, opacity: 0.72}} />}
+          {IS_CEL && <CelHalftone />}
+          {IS_ARCHIVE && <ArchiveTicks />}
+        </div>
+        <div style={{
+          position: 'absolute', left: 22, top: '50%', transform: 'translateY(-50%)', width: 54, height: 54, display: 'grid', placeItems: 'center', fontSize: 30, fontWeight: 700,
+          borderRadius: IS_PAPERCUT ? 0 : IS_CEL ? 6 : IS_ARCHIVE ? 2 : 27,
+          background: IS_CEL ? C.gold : IS_PAPERCUT ? C.orangeInk : IS_JOURNAL ? 'transparent' : IS_ARCHIVE ? C.skyTint : C.blueLight,
+          color: IS_CEL ? C.ink : IS_PAPERCUT ? C.white : C.blueInk,
+          border: IS_CEL ? `3px solid ${C.ink}` : IS_JOURNAL ? `2.5px solid ${C.blueInk}` : IS_ARCHIVE ? `1.5px solid ${C.blueInk}` : 'none',
+          boxShadow: IS_CEL ? `3px 3px 0 ${C.ink}` : IS_FLAT ? '0 0 0 4px rgba(0,144,255,0.08)' : 'none',
+          fontFamily: IS_JOURNAL ? 'Kai' : IS_PAPERCUT ? 'NotoSerifSC,Kai' : 'Clash,Space,Kai',
+        }}>{mark}</div>
         <div style={{position: 'absolute', left: 100, right: 24, top: 0, bottom: 0, display: 'flex', alignItems: 'center'}}><Lines lines={e.lines} text={e.text} size={e.size} lh={e.lh} weight={bold} /></div>
       </Box>;
     }
     case 'option': {
-      const reveal = shot.lines.length > 1 ? interpolate(f, [shot.lines[1], shot.lines[1] + 10], [0, 1], clamp) : 0;
+      const reveal = REDUCED_MOTION ? (shot.lines.length > 1 && f >= shot.lines[1] ? 1 : 0)
+        : (shot.lines.length > 1 ? interpolate(f, [shot.lines[1], shot.lines[1] + 10], [0, 1], clamp) : 0);
       const good = e.correct;
+      const optRad = IS_PAPERCUT ? 0 : IS_ARCHIVE || IS_JOURNAL ? 2 : IS_CEL ? 4 : THEME.aesthetic.paperRadius;
+      const badgeSize = Math.min(Math.round(e.h - 14), Math.max(36, Math.round(e.size * 1.05)));
+      const optBorder = IS_CEL
+        ? `3.5px solid ${good && reveal > 0 ? C.green : C.ink}`
+        : `${IS_PAPERCUT ? 2 : 1.5}px solid ${good && reveal > 0 ? C.green : C.line}`;
       return <Box e={e} f={f} dim={good ? 1 : 1 - 0.45 * reveal}>
-        <div style={{position: 'absolute', inset: 0, borderRadius: 16, border: `3px solid ${good && reveal > 0 ? C.green : C.line}`, background: good ? `rgba(41,163,131,${0.14 * reveal})` : C.paper}} />
-        <div style={{position: 'absolute', left: 22, top: 0, bottom: 0, display: 'flex', alignItems: 'center', gap: 22, fontSize: e.size, color: C.ink, whiteSpace: 'nowrap'}}>
-          <span style={{fontFamily: 'Clash,Space,Kai', fontWeight: 700, color: C.blueInk}}>{e.letter}</span>
+        <div style={{
+          position: 'absolute', inset: 0, borderRadius: optRad, border: optBorder, overflow: 'hidden',
+          background: good ? (IS_CEL ? `rgba(70,167,88,${0.22 * reveal})` : `rgba(41,163,131,${0.14 * reveal})`) : C.paper,
+          boxShadow: IS_CEL ? `5px 5px 0 ${C.ink}` : IS_FLAT ? flatShadow(good && reveal > 0.3 ? C.green : C.blue, 4) : undefined,
+        }}>
+          <CardTexture />
+        </div>
+        <div style={{position: 'absolute', left: 20, right: 20, top: 0, bottom: 0, display: 'flex', alignItems: 'center', gap: 18, fontSize: e.size, color: C.ink, whiteSpace: 'nowrap'}}>
+          <span style={{
+            width: badgeSize, height: badgeSize, flexShrink: 0, display: 'grid', placeItems: 'center',
+            fontFamily: IS_JOURNAL ? 'Kai' : IS_PAPERCUT ? 'NotoSerifSC,Kai' : 'Clash,Space,Kai',
+            fontSize: Math.round(e.size * 0.85), fontWeight: 700,
+            borderRadius: IS_PAPERCUT ? 0 : IS_CEL ? 4 : IS_ARCHIVE ? 2 : 999,
+            background: good && reveal > 0.3 ? C.greenInk : IS_CEL ? C.gold : IS_FLAT ? C.blueLight : 'transparent',
+            color: good && reveal > 0.3 ? C.white : IS_CEL ? C.ink : C.blueInk,
+            border: IS_CEL ? `2.5px solid ${C.ink}` : IS_JOURNAL || IS_PAPERCUT || IS_ARCHIVE ? `1.5px solid ${good && reveal > 0.3 ? C.greenInk : C.blueInk}` : 'none',
+          }}>{e.letter}</span>
           <span style={{fontWeight: good && reveal > 0.5 ? 700 : 400, textDecoration: !good && reveal > 0.5 ? 'line-through' : 'none'}}>{e.text}</span>
-          {reveal > 0.05 && <span style={{fontWeight: 700, color: good ? C.greenInk : C.muted, opacity: reveal}}>{good ? '✓ 对' : '✗'}</span>}
+          {reveal > 0.05 && (
+            <span style={{
+              marginLeft: 'auto', flexShrink: 0, fontWeight: 700, opacity: reveal, fontSize: Math.round(e.size * 0.85),
+              padding: good ? '2px 14px' : undefined,
+              borderRadius: good ? (IS_PAPERCUT ? 0 : IS_CEL ? 3 : 999) : undefined,
+              background: good ? C.greenInk : 'transparent',
+              color: good ? C.white : C.muted,
+              border: good && IS_CEL ? `2px solid ${C.ink}` : undefined,
+            }}>{good ? '✓ 对' : '✗'}</span>
+          )}
         </div>
       </Box>;
     }
     case 'timer': {
       const a = shot.lineEnds[0] ?? 0, b = shot.lines[1] ?? a + shot.think;
-      const p = interpolate(f, [a, b], [0, 1], clamp);
-      const vis = interpolate(f, [a - 6, a + 4, b, b + 10], [0, 1, 1, 0], clamp);
-      const R = 80, L = 2 * Math.PI * R;
+      const p = REDUCED_MOTION ? (f >= b ? 1 : 0) : interpolate(f, [a, b], [0, 1], clamp);
+      const vis = REDUCED_MOTION ? (f >= a && f <= b ? 1 : 0) : interpolate(f, [a - 6, a + 4, b, b + 10], [0, 1, 1, 0], clamp);
+      const R = 78, L = 2 * Math.PI * R;
+      const ringColor = IS_PAPERCUT ? C.orange : C.blue;
+      const cx = e.w / 2, cy = e.h / 2;
       return <div data-auto-el={e.id} style={{position: 'absolute', left: e.x, top: e.y, width: e.w, height: e.h, opacity: vis}}>
-        <svg width={e.w} height={e.h} style={{position: 'absolute', inset: 0}}>
-          <circle cx={e.w / 2} cy={e.h / 2} r={R} fill="none" stroke={C.mutedBar} strokeWidth={12} />
-          <circle cx={e.w / 2} cy={e.h / 2} r={R} fill="none" stroke={C.blue} strokeWidth={12} strokeDasharray={L} strokeDashoffset={L * p} strokeLinecap="round" transform={`rotate(-90 ${e.w / 2} ${e.h / 2})`} />
+        <svg width={e.w} height={e.h} data-gate-allow="decor" style={{position: 'absolute', inset: 0}}>
+          <circle cx={cx} cy={cy} r={R + 12} fill={C.paper} opacity={0.94}
+            stroke={IS_CEL ? C.ink : IS_ARCHIVE ? 'rgba(29,35,40,0.28)' : 'none'} strokeWidth={IS_CEL ? 3.5 : 1.5} />
+          {IS_ARCHIVE && [0, 90, 180, 270].map((deg) => (
+            <line key={deg} x1={cx} y1={cy - R - 11} x2={cx} y2={cy - R - 4} stroke={C.ink} strokeWidth={2} transform={`rotate(${deg} ${cx} ${cy})`} opacity={0.5} />
+          ))}
+          <circle cx={cx} cy={cy} r={R} fill="none" stroke={C.mutedBar} strokeWidth={IS_ARCHIVE ? 8 : 11} />
+          <circle cx={cx} cy={cy} r={R} fill="none" stroke={ringColor} strokeWidth={IS_ARCHIVE ? 8 : 11} strokeDasharray={L} strokeDashoffset={L * p} strokeLinecap={IS_PAPERCUT ? 'butt' : 'round'} transform={`rotate(-90 ${cx} ${cy})`} />
         </svg>
-        <div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: e.size, fontWeight: 700, color: C.blueInk}}>{e.text}</div>
+        <div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: e.size, fontWeight: 700, color: IS_PAPERCUT ? C.orangeInk : IS_CEL ? C.ink : C.blueInk, fontFamily: IS_JOURNAL ? 'Kai' : IS_PAPERCUT ? 'NotoSerifSC,Kai' : undefined}}>{e.text}</div>
       </div>;
     }
     // ---------------------------------------------------------------- 手账页
@@ -484,11 +835,22 @@ const COVER_STILL: boolean = (() => {
 
 const TipView: React.FC<{t: Tip; f: number}> = ({t, f}) => {
   if (COVER_STILL) return null;
-  const grow = interpolate(f, [t.at, t.at + 10], [0, 1], {...clamp, easing: Easing.linear});
-  const o = interpolate(f, [t.until - 10, t.until], [1, 0], clamp);
+  const grow = REDUCED_MOTION ? (f >= t.at ? 1 : 0) : interpolate(f, [t.at, t.at + 10], [0, 1], {...clamp, easing: Easing.linear});
+  const o = REDUCED_MOTION ? (f >= t.at && f <= t.until ? 1 : 0) : interpolate(f, [t.until - 10, t.until], [1, 0], clamp);
   if (grow <= 0 || o <= 0) return null;
-  return <div data-gate-allow="glossary" style={{position: 'absolute', left: t.x, top: t.y, width: t.w, height: t.h, opacity: o, clipPath: grow >= 1 ? undefined : `inset(calc(-12% - ${REVEAL_BLEED}px) calc(${((1 - grow) * 100).toFixed(2)}% - ${(grow * REVEAL_BLEED).toFixed(2)}px) calc(-24% - ${REVEAL_BLEED}px) calc(-6% - ${REVEAL_BLEED}px))`, zIndex: 5}}>
-    <div style={{position: 'absolute', inset: 0, background: C.navy, borderRadius: 14, border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 4px 12px rgba(15,23,42,0.22), 0 14px 30px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.14)'}} />
+  const tipRad = IS_PAPERCUT ? 0 : IS_CEL ? 4 : IS_ARCHIVE || IS_JOURNAL ? 2 : 14;
+  const tipX = Math.max(24, Math.min(Math.max(24, t.w - 42), Math.round(t.w * 0.25)));
+  return <div data-gate-allow="glossary" style={{position: 'absolute', left: t.x, top: t.y, width: t.w, height: t.h, opacity: o, clipPath: REDUCED_MOTION || grow >= 1 ? undefined : `inset(calc(-12% - ${REVEAL_BLEED}px) calc(${((1 - grow) * 100).toFixed(2)}% - ${(grow * REVEAL_BLEED).toFixed(2)}px) calc(-24% - ${REVEAL_BLEED}px) calc(-6% - ${REVEAL_BLEED}px))`, zIndex: 5}}>
+    <svg width={18} height={9} viewBox="0 0 18 9" data-gate-allow="decor" aria-hidden
+      style={{position: 'absolute', left: tipX, ...(t.below ? {top: -8} : {bottom: -8}), pointerEvents: 'none'}}>
+      <path d={t.below ? 'M 0 9 L 9 0 L 18 9 Z' : 'M 0 0 L 9 9 L 18 0 Z'} fill={C.navy}
+        stroke={IS_CEL ? C.ink : 'none'} strokeWidth={IS_CEL ? 2 : 0} />
+    </svg>
+    <div style={{position: 'absolute', inset: 0, background: C.navy, borderRadius: tipRad, overflow: 'hidden',
+      border: IS_CEL ? `3px solid ${C.ink}` : '1px solid rgba(255,255,255,0.14)',
+      boxShadow: IS_CEL ? `5px 5px 0 ${C.ink}` : '0 4px 12px rgba(15,23,42,0.22), 0 14px 30px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.14)'}}>
+      <div aria-hidden style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: IS_CEL ? C.gold : C.orange}} />
+    </div>
     <div style={{position: 'absolute', left: 25, top: 18, color: C.white, fontSize: t.size, lineHeight: 1.35, whiteSpace: 'nowrap'}}>{t.lines.map((l, i) => <div key={i}>{l}</div>)}</div>
   </div>;
 };
@@ -547,9 +909,11 @@ export const AutoShot: React.FC<{id: string; f: number}> = ({id, f}) => {
     </div>;
   }
   const shotSpan = Math.max(90, shot.lineEnds[shot.lineEnds.length - 1] ?? 150);
-  const breath = COVER_STILL ? 1 : 1 + 0.022 * Math.min(1, Math.max(0, f / shotSpan));
+  const breath = COVER_STILL || REDUCED_MOTION ? 1 : 1 + 0.022 * Math.min(1, Math.max(0, f / shotSpan));
+  const bars = shot.layout === 'bars' ? els.filter((e) => e.kind === 'bar' && typeof e.barX === 'number') : [];
   return <div style={{position: 'absolute', inset: 0, transform: `scale(${breath.toFixed(5)})`, transformOrigin: '50% 48%'}}>
     {shot.sketch ? <SketchLayer spec={shot.sketch} f={f} box={shot.sketch.box} /> : null}
+    {bars.length > 0 && <BarsBackdrop bars={bars} f={f} />}
     {els.map((e) => <ElemView key={e.id} e={e} f={f} shot={shot} all={els} />)}
     {shot.annotate ? <AnnotLayer list={shot.annotate} f={f} /> : null}
     {shot.tips.map((t, i) => <TipView key={i} t={t} f={f} />)}

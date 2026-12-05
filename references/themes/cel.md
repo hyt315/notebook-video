@@ -16,3 +16,4 @@
 - **适配**：适合搭配 `StampBanner`、`VerdictBar`、`KineticNumber` 与 `SplitStage` 强化正反对比；每镜仍遵守草稿纸出现规则，不一次全屏弹出。
 - **拒绝项**：面板边框 ≤3px、阴影 ≤8px、`Burst` 每镜 ≤1 个且 ≤3 字、`yellow` 底绝不放白字；禁止使用 `pop` 弹性缩放入场（合法入场仅 `build`/`fade`/`rise`/`slide`/`zoom`）；禁止滥用多色色块导致视觉噪点。
 - **背景装饰区**：漫画网点与角落笔触仅置于安全区外围，严禁侵入底部字幕安全带。
+- **手账页相机边界**：使用 `layout: "page"` 时图版占满整页高、相机推不进，招牌镜请改点 `flow` / `list` / `compare`（与 `journal.md` 同口径）。

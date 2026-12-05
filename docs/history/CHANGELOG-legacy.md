@@ -75,7 +75,7 @@ All notable changes are recorded here. The project follows semantic versioning. 
   README's "what's new" now matches 3.5.2 (it still said 3.5.0, so 3.5.1 never appeared); the English feature table says ten blueprints instead of five, and both directory trees say 569 unit tests instead of 26.
 - `manifest.json` 的 `updated_at` 从 2026-11-01 修到 2026-11-04。
   `manifest.json` `updated_at` corrected to 2026-11-04.
-- `CROSS-PLATFORM-ADAPTATION.md` 改为指向维护中的 [references/cross-platform-compatibility.md](references/cross-platform-compatibility.md)：原文写「themes flat + cel」「构建环境是 Linux、Windows 只做静态审计」，两条都已不成立。
+- `CROSS-PLATFORM-ADAPTATION.md` 改为指向维护中的 [references/technique.md#cross-platform-compatibility](../../references/technique.md#cross-platform-compatibility)：原文写「themes flat + cel」「构建环境是 Linux、Windows 只做静态审计」，两条都已不成立。
   `CROSS-PLATFORM-ADAPTATION.md` now points at the maintained contract; its "flat + cel" and "built on Linux, Windows only statically audited" claims were both out of date.
 
 - `make-video.mjs` 交付路径补上 `--require-budoux`：缺 BudouX 时 `validate-semantic-breaks.py` 原本只是 SKIPPED + rc=0，短语规则没跑却算通过；CLI 的 `validate-semantic-breaks` 早已收口为交付语义，直调脚本的这一处漏了。技能自带 `assets/vendor/budoux` 随包分发，正常安装一定能找到，只有包真坏了才会硬失败。

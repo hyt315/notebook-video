@@ -31,7 +31,8 @@ from contract import C  # noqa: E402  跨语言常量：assets/lecture-template/
 CRAFT = {"journal", "papercut", "archive"}
 CPS_CRAFT = 6.5
 CPS_COMPONENT = C["READ_CPS"]
-CPS_MAX = 9.0
+CPS_MIN = C["CPS_MIN"]
+CPS_MAX = C["CPS_MAX"]
 COMMA = set("，、；：,;:")
 STOP = set("。！？!?…")
 TRAIL = COMMA | STOP | set("」』”）)》")
@@ -108,8 +109,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--para-gap-ms", type=int, default=900)
     a = ap.parse_args(argv)
     cps = a.cps or (CPS_CRAFT if skin_of(a.project) in CRAFT else CPS_COMPONENT)
-    if not 1.0 <= cps <= CPS_MAX:
-        print(f"--cps={cps} 超出 1–{CPS_MAX}（validate-presentation 的成人读速上限是 {CPS_MAX} 加权字/秒）", file=sys.stderr)
+    if not CPS_MIN <= cps <= CPS_MAX:
+        print(f"--cps={cps} 超出 {CPS_MIN:g}–{CPS_MAX:g}（validate-presentation 的成人读速上限是 {CPS_MAX:g} 加权字/秒）", file=sys.stderr)
         return 2
     lines = Path(a.lines).read_text(encoding="utf-8").splitlines()
     words = build(lines, cps, a.start_ms, a.comma_ms, a.stop_ms, a.line_gap_ms, a.para_gap_ms)
